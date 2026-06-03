@@ -35,7 +35,7 @@ function Dashboard() {
       <section className="mb-10">
         <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-400/10 px-4 py-2 text-sm font-semibold text-indigo-300">
           <Sparkles size={16} />
-          Welcome back, Aarav
+          Welcome back
         </div>
 
         <h1 className="mt-6 text-5xl font-black tracking-tight text-white">
