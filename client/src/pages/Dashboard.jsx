@@ -45,22 +45,22 @@ function Dashboard() {
           Review, debug and refactor - all in one workspace.
         </p>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {stats.map(([label, value, change], index) => (
             <motion.article
               key={label}
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="rounded-3xl border border-white/10 bg-[#111631]/80 p-6 shadow-2xl shadow-black/20"
+              className="rounded-3xl border border-white/10 bg-[#111631]/80 p-4 sm:p-6 shadow-2xl shadow-black/20"
             >
-              <p className="min-h-10 text-sm uppercase tracking-widest text-slate-400">
+              <p className="min-h-10 text-xs sm:text-sm uppercase tracking-widest text-slate-400">
                 {label}
               </p>
-              <div className="mt-4 flex items-end justify-between">
-                <p className="text-4xl font-black text-white">{value}</p>
-                <span className="flex items-center gap-1 text-sm font-bold text-emerald-300">
-                  <ArrowUpRight size={15} />
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-1">
+                <p className="text-2xl sm:text-4xl font-black text-white">{value}</p>
+                <span className="flex items-center gap-0.5 text-xs sm:text-sm font-bold text-emerald-300">
+                  <ArrowUpRight size={14} className="shrink-0" />
                   {change}
                 </span>
               </div>

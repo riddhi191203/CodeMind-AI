@@ -252,7 +252,7 @@ ${review
 
   return (
     <MainLayout>
-      <div className="grid min-h-[calc(100vh-116px)] gap-5 xl:grid-cols-[minmax(0,1.04fr)_minmax(420px,0.96fr)]">
+      <div className="grid min-h-0 xl:h-[calc(100vh-116px)] gap-5 xl:grid-cols-[minmax(0,1.04fr)_minmax(420px,0.96fr)] xl:overflow-hidden">
         <motion.section
           initial={{ opacity: 0, x: -14 }}
           animate={{ opacity: 1, x: 0 }}

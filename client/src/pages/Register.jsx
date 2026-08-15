@@ -81,6 +81,11 @@ function Register() {
           onSubmit={handleSubmit}
           className="w-full max-w-xl rounded-3xl border border-white/10 bg-[#0b0e20] p-10 shadow-2xl shadow-black/30"
         >
+          {/* Mobile Brand Logo */}
+          <div className="mb-8 flex justify-center lg:hidden">
+            <Brand />
+          </div>
+
           <h1 className="text-3xl font-black">
             Create account
           </h1>

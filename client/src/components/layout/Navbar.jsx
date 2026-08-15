@@ -30,12 +30,12 @@ function Navbar({
         </button>
 
         {/* Title */}
-        <div>
-          <h1 className="text-2xl font-black text-white">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl font-black text-white truncate leading-tight">
             CodeMind AI
           </h1>
 
-          <p className="text-sm text-slate-500">
+          <p className="hidden sm:block text-xs sm:text-sm text-slate-500 mt-0.5">
             AI Engineering Workspace
           </p>
         </div>
@@ -61,7 +61,7 @@ function Navbar({
               "You are already using CodeMind Pro"
             )
           }
-          className="brand-gradient rounded-2xl px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-950/30"
+          className="brand-gradient rounded-2xl px-3 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-violet-950/30 shrink-0"
         >
           Upgrade
         </button>

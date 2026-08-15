@@ -80,7 +80,7 @@ function Chat() {
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex min-h-[calc(100vh-116px)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#101218]/95 shadow-2xl shadow-black/30"
+        className="flex h-[calc(100dvh-120px)] xl:h-[calc(100vh-116px)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#101218]/95 shadow-2xl shadow-black/30"
       >
         <div className="flex items-center justify-between border-b border-white/10 p-4">
           <div>

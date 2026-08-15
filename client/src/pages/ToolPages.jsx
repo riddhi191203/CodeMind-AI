@@ -178,7 +178,7 @@ function Refactor() {
     <MainLayout>
       <PageTitle eyebrow="Module 03" title="AI Refactoring Engine" subtitle="Clean code conversion, better naming, modularization." action="Refactor now" icon={WandSparkles} onAction={refactor} loading={loading} />
       <ToolCard>
-        <div className="grid gap-4 md:grid-cols-[220px_repeat(3,1fr)]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[220px_repeat(3,1fr)]">
           <LanguageSelect value={language} onChange={setLanguage} />
           {["Clean naming", "Modularize", "Remove redundancy"].map((item) => (
             <div key={item} className="flex h-20 items-center justify-between rounded-2xl border border-white/10 bg-[#0b0e20] px-4 text-slate-100">
@@ -193,7 +193,7 @@ function Refactor() {
           <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-slate-400">Before</p><span className="rounded-full bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-300">Score 54</span></div>
           <textarea value={beforeCode} onChange={(event) => setBeforeCode(event.target.value)} rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
         </div>
-        <button type="button" onClick={refactor} disabled={loading} className="brand-gradient mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white shadow-xl shadow-violet-950/40 disabled:opacity-60"><Send size={24} /></button>
+        <button type="button" onClick={refactor} disabled={loading} className="brand-gradient mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white shadow-xl shadow-violet-950/40 disabled:opacity-60"><Send size={24} className="rotate-90 xl:rotate-0" /></button>
         <div>
           <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-indigo-400">After</p><span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">Score {score}</span></div>
           <textarea value={afterCode || "// Click Refactor now to generate cleaner code."} readOnly rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none" />
@@ -430,7 +430,7 @@ function CodeEditor() {
 
           {/* MONACO EDITOR */}
 
-          <div className="h-[700px] overflow-hidden rounded-2xl border border-white/10">
+          <div className="h-[400px] sm:h-[500px] lg:h-[600px] xl:h-[700px] overflow-hidden rounded-2xl border border-white/10">
 
             <Editor
               height="100%"
@@ -479,7 +479,7 @@ function CodeEditor() {
 
           </div>
 
-          <div className="h-[700px] overflow-auto rounded-2xl bg-black p-5 font-mono text-sm text-emerald-300">
+          <div className="h-[250px] sm:h-[350px] lg:h-[450px] xl:h-[700px] overflow-auto rounded-2xl bg-black p-5 font-mono text-sm text-emerald-300">
 
             {loading ? (
 
