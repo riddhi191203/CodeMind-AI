@@ -63,7 +63,7 @@ function LandingPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-[#0d1022]/80 p-4 shadow-2xl shadow-black/40">
+          <div className="w-full min-w-0 rounded-3xl border border-white/10 bg-[#0d1022]/80 p-4 shadow-2xl shadow-black/40">
             <CodeBlock
               code={`function getUsers(users) {\n  return users.filter((user) => user.active === true);\n}\n\n// CodeMind checks quality, security,\n// complexity and refactor options.`}
               minHeight="min-h-[330px]"
