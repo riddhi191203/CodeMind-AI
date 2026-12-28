@@ -325,7 +325,9 @@ export const generateAIReport =
       await groq.chat.completions.create({
         model:
           process.env.GROQ_MODEL ||
-          "llama-3.3-70b-versatile",
+          "openai/gpt-oss-120b",
+
+        reasoning_effort: "low",
 
         temperature: 0.1,
 
@@ -461,7 +463,9 @@ export const streamChatCompletion =
     groq.chat.completions.create({
       model:
         process.env.GROQ_MODEL ||
-        "llama-3.3-70b-versatile",
+        "openai/gpt-oss-120b",
+
+        reasoning_effort: "low",
 
       temperature: 0.3,
 
