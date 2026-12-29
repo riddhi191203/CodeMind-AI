@@ -16,6 +16,9 @@ connectDB();
 
 const app = express();
 
+// Behind Render's proxy: rate limit by the visitor's IP, not the proxy's.
+app.set("trust proxy", 1);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

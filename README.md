@@ -134,6 +134,10 @@ GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 
 CLIENT_URL=https://code-mind-ai-rho.vercel.app
+
+# Password reset emails (https://www.brevo.com)
+BREVO_API_KEY=your_brevo_api_key
+EMAIL_FROM=your_verified_sender@example.com
 ```
 
 ---
@@ -196,7 +200,7 @@ POST   /api/auth/login
 GET    /api/auth/profile
 PUT    /api/auth/profile
 POST   /api/auth/forgot-password
-POST   /api/auth/reset-password/:token
+PUT    /api/auth/reset-password/:token
 ```
 
 ---

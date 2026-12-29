@@ -76,7 +76,7 @@ function App() {
           />
 
           <Route
-            path="/reset-password/:id"
+            path="/reset-password/:token"
             element={
               <ResetPassword />
             }

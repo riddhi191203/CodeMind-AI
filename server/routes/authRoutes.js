@@ -18,7 +18,7 @@ router.post("/register", registerUser);
 router.post("/login", loginUser);
 router.post("/google", googleOAuthPlaceholder);
 router.post("/forgot-password", forgotPassword);
-router.put("/reset-password/:id", resetPassword);
+router.put("/reset-password/:token", resetPassword);
 router.get("/profile", protect, getProfile);
 router.put("/profile", protect, updateProfile);
 

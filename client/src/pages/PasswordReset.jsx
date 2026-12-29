@@ -44,9 +44,6 @@ FORGOT PASSWORD
 
 function ForgotPassword() {
 
-  const navigate =
-    useNavigate();
-
   const [email, setEmail] =
     useState("");
 
@@ -71,20 +68,14 @@ function ForgotPassword() {
           }
         );
 
-      toast.success(
-        "User verified"
-      );
-
-      navigate(
-        `/reset-password/${data.userId}`
-      );
+      toast.success(data.message, { duration: 6000 });
 
     } catch (error) {
 
       toast.error(
         error.response?.data
           ?.message ||
-          "User not found"
+          "Could not send the reset link"
       );
 
     } finally {
@@ -97,7 +88,7 @@ function ForgotPassword() {
   return (
     <AuthShell
       title="Forgot Password"
-      subtitle="Enter your account email to continue."
+      subtitle="Enter your email and we'll send you a reset link."
     >
 
       <form
@@ -133,8 +124,8 @@ function ForgotPassword() {
         >
 
           {loading
-            ? "Checking..."
-            : "Continue"}
+            ? "Sending..."
+            : "Send reset link"}
 
         </button>
 
@@ -166,7 +157,7 @@ function ResetPassword() {
   const navigate =
     useNavigate();
 
-  const { id } =
+  const { token } =
     useParams();
 
   const [password, setPassword] =
@@ -201,7 +192,7 @@ function ResetPassword() {
       setLoading(true);
 
       await api.put(
-        `/api/auth/reset-password/${id}`,
+        `/api/auth/reset-password/${token}`,
         {
           password,
         }
