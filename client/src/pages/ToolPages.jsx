@@ -143,7 +143,7 @@ function ErrorSolver() {
   return (
     <MainLayout>
       <PageTitle title="AI Error Solver" subtitle="Cause, fix, corrected code and prevention tips." action="Solve error" icon={Bug} onAction={solve} loading={loading} />
-      <div className="grid gap-7 xl:grid-cols-[0.95fr_1.05fr]">
+      <div className="grid grid-cols-1 gap-7 xl:grid-cols-[0.95fr_1.05fr]">
         <ToolCard>
           <LanguageSelect value={language} onChange={setLanguage} />
           <label className="mt-6 block">
@@ -260,7 +260,7 @@ function Complexity() {
   return (
     <MainLayout>
       <PageTitle title="Complexity Analyzer" subtitle="Time / space complexity, inefficient loops, recursion tips." action="Analyze" icon={Gauge} onAction={analyze} loading={loading} />
-      <div className="grid gap-7 xl:grid-cols-[1fr_0.95fr]">
+      <div className="grid grid-cols-1 gap-7 xl:grid-cols-[1fr_0.95fr]">
         <ToolCard>
           <LanguageSelect value={language} onChange={setLanguage} />
           <textarea value={code} onChange={(event) => { setCode(event.target.value); detectOnPaste(event, language, setLanguage); }} rows={18} className="mt-6 w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
@@ -384,7 +384,7 @@ function CodeEditor() {
 
       {/* MAIN GRID */}
 
-      <div className="grid gap-7 xl:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid grid-cols-1 gap-7 xl:grid-cols-[1.2fr_0.8fr]">
 
         {/* LEFT PANEL */}
 
@@ -392,7 +392,7 @@ function CodeEditor() {
 
           {/* TOP BAR */}
 
-          <div className="mb-5 flex items-center justify-between gap-4">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
 
             <select
               value={language}

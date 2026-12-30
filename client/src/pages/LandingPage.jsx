@@ -40,7 +40,7 @@ function LandingPage() {
           </nav>
           <div className="flex items-center gap-2">
             <Link to="/login" className="hidden px-3 text-sm font-semibold text-slate-300 hover:text-white sm:block">Sign in</Link>
-            <Link to="/register" className="btn btn-primary">Get started</Link>
+            <Link to="/register" className="btn btn-primary whitespace-nowrap max-sm:!px-3 max-sm:!text-sm">Get started</Link>
           </div>
         </div>
       </header>
