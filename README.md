@@ -22,6 +22,16 @@ https://github.com/riddhi191203/CodeMind-AI
 
 ---
 
+# Screenshots
+
+![Dashboard with score trend and report breakdown](docs/screenshots/dashboard.png)
+
+| Code translator | Side-by-side diff |
+|---|---|
+| ![Translating Python to JavaScript](docs/screenshots/translator.png) | ![Comparing original and generated code](docs/screenshots/code-diff.png) |
+
+---
+
 # Features
 
 **AI tools**
@@ -66,6 +76,9 @@ flowchart LR
 # API: unit + integration tests on an in-memory MongoDB
 cd server && npm test
 
+# Client: unit tests
+cd client && npm test
+
 # Browser: start the API and `npm run dev` first
 cd client && npx playwright install chromium
 npm run test:e2e
@@ -75,7 +88,7 @@ The signed-in browser test runs only when `E2E_EMAIL` and `E2E_PASSWORD` are set
 `E2E_BASE_URL` and `E2E_API_URL` override the default local addresses.
 It calls the real AI service and removes the reports it creates.
 
-GitHub Actions runs the API tests, lint and build on every push.
+GitHub Actions runs the API and client tests, lint and build on every push.
 
 ---
 
@@ -148,86 +161,52 @@ cd CodeMind-AI
 
 # Backend Setup
 
-## Install Dependencies
-
 ```bash
 cd server
-
 npm install
 ```
 
----
-
-## Create `.env`
+Create `server/.env`:
 
 ```env
 PORT=5000
-
 MONGO_URI=your_mongodb_connection_string
-
-JWT_SECRET=your_jwt_secret
+JWT_SECRET=a_long_random_string
+CLIENT_URL=http://localhost:5173
 
 GROQ_API_KEY=your_groq_api_key
-
 GROQ_MODEL=openai/gpt-oss-120b
 
 # Code execution (https://www.jdoodle.com/compiler-api)
 JDOODLE_CLIENT_ID=your_client_id
 JDOODLE_CLIENT_SECRET=your_client_secret
 
-CLIENT_URL=https://code-mind-ai-rho.vercel.app
-
 # Password reset emails (https://www.brevo.com)
 BREVO_API_KEY=your_brevo_api_key
 EMAIL_FROM=your_verified_sender@example.com
 ```
 
----
-
-## Run Backend
-
 ```bash
-npm run dev
-```
-
-Backend runs on:
-
-```txt
-http://localhost:5000
+npm run dev      # http://localhost:5000
 ```
 
 ---
 
 # Frontend Setup
 
-## Install Dependencies
-
 ```bash
 cd client
-
 npm install
 ```
 
----
-
-## Create `.env`
+Create `client/.env`:
 
 ```env
-VITE_API_URL=https://codemind-ai-3gd7.onrender.com
+VITE_API_URL=http://localhost:5000
 ```
-
----
-
-## Run Frontend
 
 ```bash
-npm run dev
-```
-
-Frontend runs on:
-
-```txt
-http://localhost:5173
+npm run dev      # http://localhost:5173
 ```
 
 ---
@@ -287,78 +266,11 @@ POST   /api/chat
 
 # Deployment
 
-## Frontend Deployment
-
-- Vercel
-
-## Backend Deployment
-
-- Render
-
-## Database
-
-- MongoDB Atlas
-
----
-
-# Build Commands
-
-## Frontend Build
-
-```bash
-npm run build
-```
-
----
-
-## Backend Syntax Check
-
-```bash
-node --check server.js
-```
-
----
-
-# Environment Variables
-
-## Server
-
-```env
-PORT=
-MONGO_URI=
-JWT_SECRET=
-GROQ_API_KEY=
-GROQ_MODEL=
-CLIENT_URL=
-```
-
----
-
-## Client
-
-```env
-VITE_API_URL=
-```
-
----
-
-# Local Development
-
-## Start Backend
-
-```bash
-cd server
-npm run dev
-```
-
----
-
-## Start Frontend
-
-```bash
-cd client
-npm run dev
-```
+| Part | Host | Settings |
+|---|---|---|
+| Frontend | Vercel | Root `client`, set `VITE_API_URL` to the API address |
+| API | Render | Root `server`, start `npm start`, set the server variables above with `CLIENT_URL` as the frontend address |
+| Database | MongoDB Atlas | Used through `MONGO_URI` |
 
 ---
 
@@ -372,4 +284,4 @@ CodeMind AI — AI Engineering Workspace for intelligent code analysis, debuggin
 
 # License
 
-MIT License
+[MIT](LICENSE)
