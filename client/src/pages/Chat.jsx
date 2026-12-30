@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bot, Send, Sparkles, Square, Trash2, User } from "lucide-react";
+import { Send, Square, Trash2, User } from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
 import Markdown from "../components/Markdown";
+import Logo from "../components/ui/Logo";
 import MainLayout from "../layouts/MainLayout";
 
 const starters = [
@@ -120,8 +121,8 @@ function Chat() {
         <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-auto bg-[#0d0f14] px-4 py-6 [scrollbar-gutter:stable]">
           {messages.length === 0 && (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-400 text-slate-950 shadow-[0_0_40px_rgba(52,211,153,0.22)]">
-                <Bot size={30} />
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/15">
+                <Logo size={32} />
               </div>
               <h2 className="mt-5 text-2xl font-semibold text-white">
                 Start a conversation
@@ -133,7 +134,7 @@ function Chat() {
               <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
                 {starters.map((starter) => (
                   <button key={starter} type="button" onClick={() => sendMessage(starter)} className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/10">
-                    <Sparkles size={14} className="mr-2 inline text-indigo-300" />
+                    <Logo size={14} mono className="mr-2 align-[-2px] text-indigo-300" />
                     {starter}
                   </button>
                 ))}
@@ -163,7 +164,7 @@ function Chat() {
                         : "bg-white/[0.07] text-slate-300"
                     }`}
                   >
-                    {msg.role === "user" ? <User size={17} /> : <Bot size={17} />}
+                    {msg.role === "user" ? <User size={17} /> : <Logo size={18} />}
                   </div>
 
                   <div
@@ -191,7 +192,7 @@ function Chat() {
           {loading && messages.at(-1)?.role === "user" && (
             <div className="mx-auto mt-5 flex max-w-4xl items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.07] text-slate-300">
-                <Bot size={17} />
+                <Logo size={18} />
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
                 <div className="flex gap-2">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, GitCompare, Search, Sparkles, Trash2 } from "lucide-react";
+import { Download, GitCompare, Search, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import api from "../api/api";
 import PageHeader from "../components/ui/PageHeader";
 import MainLayout from "../layouts/MainLayout";
+import Logo from "../components/ui/Logo";
 import { modeLabels } from "../utils/report";
 
 function History() {
@@ -141,7 +142,7 @@ function History() {
         </div>
       ) : filteredReviews.length === 0 ? (
         <div className="mt-8 panel p-12 text-center">
-          <Sparkles className="mx-auto text-slate-600" size={40} />
+          <Logo size={40} mono className="mx-auto text-slate-600" />
           <h2 className="mt-5 text-2xl font-black text-white">No reports found</h2>
           <p className="mt-2 text-slate-500">{reviews.length ? "Try a different search or filter." : "Run a review to build your report history."}</p>
         </div>

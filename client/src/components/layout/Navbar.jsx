@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ExternalLink, LogOut, Menu, PanelLeft, Settings } from "lucide-react";
+import { ExternalLink, LogOut, Menu, Settings } from "lucide-react";
 
 import { AuthContext } from "../../context/auth-context";
 import { pageName } from "./nav";
@@ -53,7 +53,7 @@ function UserMenu() {
   );
 }
 
-function Navbar({ onOpenSidebar, onToggleSidebar }) {
+function Navbar({ onOpenSidebar }) {
   const { pathname } = useLocation();
 
   return (
@@ -61,9 +61,6 @@ function Navbar({ onOpenSidebar, onToggleSidebar }) {
       <div className="flex items-center gap-3">
         <button type="button" onClick={onOpenSidebar} aria-label="Open menu" className="btn btn-secondary px-2 lg:hidden">
           <Menu size={18} />
-        </button>
-        <button type="button" onClick={onToggleSidebar} aria-label="Toggle sidebar" className="btn btn-secondary hidden px-2 lg:inline-flex">
-          <PanelLeft size={16} />
         </button>
         <p className="text-sm font-semibold text-slate-200">{pageName(pathname)}</p>
       </div>

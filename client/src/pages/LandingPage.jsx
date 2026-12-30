@@ -1,112 +1,126 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Languages, Sparkles, Zap } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Bug, Code2, Gauge, GitCompare, LineChart, MessageSquare, Share2 } from "lucide-react";
 
+import ReviewPreview from "../components/ReviewPreview";
 import Brand from "../components/ui/Brand";
-import CodeBlock from "../components/ui/CodeBlock";
 
 const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
 
+// The third entry widens a card on large screens so the grid fills evenly.
 const features = [
-  ["AI Code Review", "A quality score, security risks and concrete suggestions for your code."],
-  ["AI Error Solver", "Paste a stack trace and get the root cause with a corrected version."],
-  ["AI Refactoring Engine", "Cleaner naming and smaller functions, with the goals you choose."],
-  ["Code Translator", "Convert a program between nine languages and compare both versions."],
-  ["Side-by-side diffs", "See exactly which lines the AI changed before you copy them."],
-  ["Shareable reports", "Turn any report into a public link, and switch it off any time."],
-  ["Progress dashboard", "Track your quality score over time and see what you review most."],
+  [Code2, "AI code review", "A quality score, security risks and concrete suggestions for any snippet or file.", "lg:col-span-2"],
+  [Bug, "Error solver", "Paste a stack trace and get the root cause with a corrected version."],
+  [GitCompare, "Side-by-side diffs", "See exactly which lines changed before you copy them."],
+  [ArrowLeftRight, "Code translator", "Convert a program between nine languages and compare both versions.", "lg:col-span-2"],
+  [Gauge, "Complexity analysis", "Time and space complexity, explained and charted."],
+  [MessageSquare, "AI chat", "Ask follow-up questions about code, errors or DSA."],
+  [Share2, "Shareable reports", "Turn a report into a public link, and switch it off any time."],
+  [LineChart, "Progress dashboard", "Track your quality score over time and see what you review most.", "lg:col-span-3"],
 ];
+
+const steps = [
+  ["Paste or upload", "Drop in your code. The language is detected for you."],
+  ["Pick a tool", "Review, fix, refactor, translate or analyse it."],
+  ["Compare and keep", "Check the diff, copy what you want and find the report later."],
+];
+
+const sectionClass = "mx-auto max-w-6xl scroll-mt-20 px-5 py-16 sm:py-20";
+const headingClass = "text-2xl font-bold tracking-tight sm:text-3xl";
 
 function LandingPage() {
   return (
-    <div className="min-h-screen overflow-hidden bg-[#050716] text-white">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(109,106,252,0.28),transparent_32%),linear-gradient(135deg,#111a43,#160d32_48%,#050716)]" />
-
-      <header className="relative z-10 border-b border-white/5 bg-[#090b1d]/75">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
+    <div className="min-h-screen bg-[#070918] text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070918]/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <Brand />
-          <nav className="hidden items-center gap-10 text-sm font-medium text-slate-400 md:flex">
+          <nav className="hidden gap-8 text-sm text-slate-400 md:flex">
             <a href="#features" className="hover:text-white">Features</a>
+            <a href="#how" className="hover:text-white">How it works</a>
             <a href="#languages" className="hover:text-white">Languages</a>
-    
           </nav>
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link to="/login" className="hidden font-bold text-white sm:block">
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="brand-gradient inline-flex items-center gap-2 sm:gap-3 rounded-xl px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-base font-bold text-white"
-            >
-              Launch app
-              <ArrowRight size={16} className="sm:w-[18px] sm:h-[18px]" />
-            </Link>
+          <div className="flex items-center gap-2">
+            <Link to="/login" className="hidden px-3 text-sm font-semibold text-slate-300 hover:text-white sm:block">Sign in</Link>
+            <Link to="/register" className="btn btn-primary">Get started</Link>
           </div>
         </div>
       </header>
 
-      <main className="relative z-10">
-        <section className="mx-auto grid max-w-7xl items-center gap-8 lg:gap-12 px-5 py-10 lg:grid-cols-[1fr_0.78fr] lg:py-16">
-          <div className="text-center lg:text-left">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-400/10 px-4 py-2 text-xs sm:text-sm font-bold text-indigo-300 lg:mx-0">
-              <Zap size={15} />
-              Code diffs, shareable reports and progress tracking
-            </div>
-            <h1 className="mt-6 sm:mt-8 text-3xl min-[480px]:text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.08] tracking-tight">
-              The AI engineer that{" "}
-              <span className="text-[#7568ff]">reads, fixes and refactors</span>{" "}
-              your code.
+      <main>
+        <section className="code-grid border-b border-white/10">
+          <div className="bg-[radial-gradient(ellipse_at_top,rgba(109,94,240,0.28),transparent_65%)] px-5 py-16 text-center sm:py-20">
+            <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl sm:leading-[1.08]">
+              Code review that <span className="block text-violet-300">shows you the fix</span>
             </h1>
-            <p className="mx-auto mt-5 sm:mt-7 max-w-3xl text-base sm:text-xl leading-7 sm:leading-8 text-slate-400 lg:mx-0">
-              CodeMind reviews source code, explains errors, rewrites messy
-              functions and answers your hardest DSA questions across nine
-              languages.
+            <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-400 sm:text-lg">
+              CodeMind reviews your code, explains errors and refactors messy functions across nine languages.
             </p>
-            <div className="mt-8 sm:mt-10 flex flex-wrap justify-center gap-4 lg:justify-start">
-              <Link
-                to="/register"
-                className="brand-gradient inline-flex items-center gap-2 sm:gap-3 rounded-xl px-6 py-3.5 sm:px-8 sm:py-4 text-base sm:text-lg font-bold shadow-xl shadow-violet-950/40"
-              >
-                Start reviewing free
-                <ArrowRight size={18} className="sm:w-[20px] sm:h-[20px]" />
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link to="/register" className="btn btn-primary px-6">
+                Start reviewing free<ArrowRight size={16} />
               </Link>
-              
+              <Link to="/login" className="btn btn-secondary px-6">Sign in</Link>
+            </div>
+            <div className="mx-auto mt-14 max-w-2xl">
+              <ReviewPreview />
             </div>
           </div>
-
-          <div className="w-full min-w-0 rounded-3xl border border-white/10 bg-[#0d1022]/80 p-4 shadow-2xl shadow-black/40">
-            <CodeBlock
-              code={`function getUsers(users) {\n  return users.filter((user) => user.active === true);\n}\n\n// CodeMind checks quality, security,\n// complexity and refactor options.`}
-              minHeight="min-h-[220px]"
-            />
-          </div>
         </section>
 
-        <section id="features" className="mx-auto max-w-7xl px-5 pb-20">
-          <div className="grid gap-4 md:grid-cols-3">
-            {features.map(([title, text]) => (
-              <div key={title} className="rounded-3xl border border-white/10 bg-white/[0.045] p-6">
-                <Sparkles className="text-indigo-300" />
-                <h2 className="mt-5 text-2xl font-black">{title}</h2>
-                <p className="mt-3 text-slate-400">{text}</p>
-              </div>
+        <section id="features" className={sectionClass}>
+          <h2 className={headingClass}>One workspace for the whole loop</h2>
+          <p className="mt-2 text-slate-400">From a broken stack trace to a report you can share.</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map(([Icon, title, text, span = ""]) => (
+              <article key={title} className={`panel p-6 transition-colors hover:border-violet-400/40 ${span}`}>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+                  <Icon size={19} />
+                </span>
+                <h3 className="mt-4 font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-slate-400">{text}</p>
+              </article>
             ))}
           </div>
         </section>
 
-        <section id="languages" className="mx-auto max-w-7xl px-5 pb-20">
-          <div className="flex items-center gap-3">
-            <Languages className="text-indigo-300" />
-            <h2 className="text-2xl font-black">Multi-language support</h2>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-3">
+        <section id="how" className={`${sectionClass} border-t border-white/10`}>
+          <h2 className={headingClass}>How it works</h2>
+          <ol className="mt-8 grid gap-8 md:grid-cols-3">
+            {steps.map(([title, text], index) => (
+              <li key={title} className="border-t-2 border-violet-500/50 pt-4">
+                <span className="font-mono text-xs text-violet-300">Step {index + 1}</span>
+                <h3 className="mt-2 font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm leading-6 text-slate-400">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="languages" className={`${sectionClass} border-t border-white/10`}>
+          <h2 className={headingClass}>Works in your language</h2>
+          <ul className="mt-6 flex flex-wrap gap-2.5">
             {languages.map((language) => (
-              <span key={language} className="rounded-full border border-white/10 bg-[#0d1022] px-4 py-2 text-sm font-bold text-slate-200">
-                {language}
-              </span>
+              <li key={language} className="panel px-4 py-2 font-mono text-sm text-slate-300">{language}</li>
             ))}
+          </ul>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-5 pb-16">
+          <div className="panel flex flex-col items-center gap-5 bg-[linear-gradient(135deg,#201a52,#0e1126_70%)] px-6 py-12 text-center">
+            <h2 className={headingClass}>Review your first file</h2>
+            <p className="text-sm text-slate-400">Create a free account and paste in some code.</p>
+            <Link to="/register" className="btn btn-primary px-6">
+              Create free account<ArrowRight size={16} />
+            </Link>
           </div>
         </section>
       </main>
+
+      <footer className="border-t border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-slate-500">
+          <span>CodeMind AI</span>
+          <a href="https://github.com/riddhi191203/CodeMind-AI" target="_blank" rel="noreferrer" className="hover:text-white">Source code on GitHub</a>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -11,7 +11,6 @@ import {
   Download,
   FileText,
   Gauge,
-  Sparkles,
   Upload,
 } from "lucide-react";
 
@@ -19,6 +18,7 @@ import { Link } from "react-router-dom";
 
 import api from "../api/api";
 import MainLayout from "../layouts/MainLayout";
+import Logo from "../components/ui/Logo";
 import ReviewOutput from "../components/ReviewOutput";
 import ScoreCard from "../components/ScoreCard";
 import { extensions } from "../utils/report";
@@ -234,7 +234,7 @@ function Reviewer() {
                   {loading ? (
                     <Activity size={17} className="animate-pulse" />
                   ) : (
-                    <Sparkles size={17} />
+                    <Logo size={16} mono />
                   )}
                   {loading ? "Analyzing" : actionLabel}
                 </button>
