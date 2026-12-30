@@ -81,16 +81,6 @@ button {
 }
 
 /* =========================
-   MONACO EDITOR FIX
-========================= */
-
-.monaco-editor,
-.monaco-editor-background,
-.monaco-editor .margin {
-  background-color: #0d1022 !important;
-}
-
-/* =========================
    GLASS EFFECT
 ========================= */
 
@@ -227,12 +217,94 @@ button {
   animation:
     fadeIn 0.4s ease;
 }
-canvas {
-  display: none !important;
+
+/* =========================
+   DESIGN SYSTEM
+========================= */
+
+@layer components {
+  .panel {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1rem;
+    background: #0e1126;
+  }
+
+  .field {
+    width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.625rem;
+    background: #080a18;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    color: #f1f5f9;
+  }
+
+  .field::placeholder {
+    color: #64748b;
+  }
+
+  .field:focus {
+    border-color: #8b7cf6;
+    box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.2);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .btn-primary {
+    background: #6d5ef0;
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #7d6ff5;
+  }
+
+  .btn-secondary {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.03);
+    color: #e2e8f0;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .btn-danger {
+    border-color: rgba(251, 113, 133, 0.35);
+    color: #fda4af;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(251, 113, 133, 0.12);
+  }
 }
 
-.monaco-editor,
-.monaco-editor * {
-  background: #0f172a !important;
-  color: white !important;
+:focus-visible {
+  outline: 2px solid #a79bff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

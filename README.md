@@ -18,26 +18,64 @@ https://codemind-ai-3gd7.onrender.com
 
 ## GitHub Repository
 
-https://github.com/riddhi191203/CodeMind-AI.gi
+https://github.com/riddhi191203/CodeMind-AI
 
 ---
 
 # Features
 
-- AI Code Review
-- AI Error Solver
-- AI Refactoring Engine
-- AI Complexity Analyzer
-- Monaco Code Editor
-- AI Chat Assistant
-- JWT Authentication
-- Password Reset Flow
-- Saved Reports Dashboard
-- Multi-language Support
-- Professional SaaS UI
-- PDF Export Support
-- Dark Modern Interface
-- Responsive Design
+**AI tools**
+- Code review with a quality score, security risks and suggestions
+- Error solver, refactoring engine and complexity analyzer with a Big-O chart
+- Code translator between nine languages, with notes on behaviour differences
+- Automatic language detection when you paste code
+- Streaming chat that keeps conversation context, with a stop button
+- Monaco editor with code execution (JDoodle)
+
+**Workspace**
+- Dashboard built from your own data: score trend, languages and tools used
+- Report page with a side-by-side code diff
+- Public share links that can be revoked at any time
+- Search, filter, compare, download (Markdown / PDF) and delete reports
+
+**Security**
+- Password policy, bcrypt hashing and one-time emailed reset links
+- Changing or resetting a password signs out every other session
+- Per-user rate limits on AI and code execution, stricter limits on sign-in
+- Input validation on auth routes; shared reports never expose the owner
+- Account deletion removes all of the user's reports
+
+---
+
+# Architecture
+
+```mermaid
+flowchart LR
+  A[React + Vite<br/>Vercel] -->|JWT / REST + streaming| B[Express API<br/>Render]
+  B --> C[(MongoDB Atlas)]
+  B --> D[Groq LLM]
+  B --> E[JDoodle]
+  B --> F[Brevo email]
+```
+
+---
+
+# Tests
+
+```bash
+# API: unit + integration tests on an in-memory MongoDB
+cd server && npm test
+
+# Browser: start the API and `npm run dev` first
+cd client && npx playwright install chromium
+npm run test:e2e
+```
+
+The signed-in browser test runs only when `E2E_EMAIL` and `E2E_PASSWORD` are set.
+`E2E_BASE_URL` and `E2E_API_URL` override the default local addresses.
+It calls the real AI service and removes the reports it creates.
+
+GitHub Actions runs the API tests, lint and build on every push.
 
 ---
 
@@ -133,6 +171,10 @@ GROQ_API_KEY=your_groq_api_key
 
 GROQ_MODEL=openai/gpt-oss-120b
 
+# Code execution (https://www.jdoodle.com/compiler-api)
+JDOODLE_CLIENT_ID=your_client_id
+JDOODLE_CLIENT_SECRET=your_client_secret
+
 CLIENT_URL=https://code-mind-ai-rho.vercel.app
 
 # Password reset emails (https://www.brevo.com)
@@ -201,6 +243,8 @@ GET    /api/auth/profile
 PUT    /api/auth/profile
 POST   /api/auth/forgot-password
 PUT    /api/auth/reset-password/:token
+PUT    /api/auth/password
+DELETE /api/auth/account
 ```
 
 ---
@@ -213,6 +257,7 @@ POST   /api/review/error-solver
 POST   /api/review/refactor
 POST   /api/review/complexity
 POST   /api/review/format
+POST   /api/review/translate
 ```
 
 ---
@@ -224,6 +269,10 @@ GET      /api/review/history
 GET      /api/review/:id
 DELETE   /api/review/:id
 POST     /api/review/compare
+GET      /api/review/stats
+POST     /api/review/:id/share
+DELETE   /api/review/:id/share
+GET      /api/review/shared/:shareId   (public)
 ```
 
 ---

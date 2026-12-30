@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, GitCompare, Search, Sparkles, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import api from "../api/api";
+import PageHeader from "../components/ui/PageHeader";
 import MainLayout from "../layouts/MainLayout";
+import { modeLabels } from "../utils/report";
 
 function History() {
   const [reviews, setReviews] = useState([]);
@@ -12,20 +15,8 @@ function History() {
   const [selected, setSelected] = useState([]);
   const [comparison, setComparison] = useState(null);
   const [loading, setLoading] = useState(true);
-
-  const fetchReviews = async (search = "") => {
-    try {
-      setLoading(true);
-      const { data } = await api.get("/api/review/history", {
-        params: search ? { search } : {},
-      });
-      setReviews(data.reviews || []);
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to load reports");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [modeFilter, setModeFilter] = useState("");
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     const loadReports = async () => {
@@ -44,12 +35,14 @@ function History() {
 
   const filteredReviews = useMemo(
     () =>
-      reviews.filter((review) =>
-        `${review.language} ${review.mode} ${review.problemStatement}`
-          .toLowerCase()
-          .includes(query.toLowerCase())
+      reviews.filter(
+        (review) =>
+          (!modeFilter || review.mode === modeFilter || (modeFilter === "bugfix" && review.mode === "fix")) &&
+          `${review.language} ${review.mode} ${review.problemStatement} ${review.code} ${review.review}`
+            .toLowerCase()
+            .includes(query.toLowerCase())
       ),
-    [query, reviews]
+    [query, modeFilter, reviews]
   );
 
   const toggleSelected = (id) => {
@@ -105,47 +98,36 @@ function History() {
 
   return (
     <MainLayout>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.22em] text-indigo-400">
-            Workspace
-          </p>
-          <h1 className="mt-2 text-4xl font-black tracking-tight text-white">
-            Saved Reports
-          </h1>
-          <p className="mt-2 text-lg text-slate-400">
-            View previous reviews, compare versions, export and delete reports.
-          </p>
+      <PageHeader title="Saved Reports" subtitle="Open, compare, share, download and delete past runs." />
+
+      <div className="flex flex-wrap gap-2">
+        <div className="relative min-w-0 flex-1 basis-60">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search code, report text or language"
+            aria-label="Search history"
+            className="field pl-9"
+          />
         </div>
-        <div className="flex gap-3">
-          <div className="flex h-12 w-full items-center gap-3 rounded-xl border border-white/10 bg-[#0b0e20] px-4 sm:w-96">
-            <Search size={18} className="text-slate-500" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") fetchReviews(query);
-              }}
-              placeholder="Search history"
-              className="min-w-0 flex-1 bg-transparent text-slate-100 outline-none placeholder:text-slate-500"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={compareReports}
-            className="brand-gradient inline-flex h-12 items-center gap-2 rounded-xl px-4 font-bold text-white"
-          >
-            <GitCompare size={17} />
-            Compare
-          </button>
-        </div>
+        <select value={modeFilter} onChange={(event) => setModeFilter(event.target.value)} aria-label="Filter by tool" className="field w-auto">
+          <option value="">All tools</option>
+          {Object.entries(modeLabels).filter(([value]) => value !== "fix").map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <button type="button" onClick={compareReports} disabled={selected.length !== 2} className="btn btn-secondary">
+          <GitCompare size={16} />
+          Compare ({selected.length}/2)
+        </button>
       </div>
 
       {comparison && (
         <div className="mt-6 rounded-3xl border border-indigo-400/30 bg-indigo-400/10 p-5 text-slate-200">
           <p className="font-bold text-white">Comparison ready</p>
           <p className="mt-2 text-sm">
-            Score delta: {comparison.scoreDelta}. Code changed:{" "}
+            Score: {comparison.base.qualityScore ?? "–"} → {comparison.target.qualityScore ?? "–"} (change {comparison.scoreDelta}). Code changed:{" "}
             {comparison.codeChanged ? "Yes" : "No"}.
           </p>
         </div>
@@ -158,10 +140,10 @@ function History() {
           ))}
         </div>
       ) : filteredReviews.length === 0 ? (
-        <div className="mt-8 rounded-3xl border border-white/10 bg-[#111631]/80 p-12 text-center">
+        <div className="mt-8 panel p-12 text-center">
           <Sparkles className="mx-auto text-slate-600" size={40} />
           <h2 className="mt-5 text-2xl font-black text-white">No reports found</h2>
-          <p className="mt-2 text-slate-500">Run a review to build your report history.</p>
+          <p className="mt-2 text-slate-500">{reviews.length ? "Try a different search or filter." : "Run a review to build your report history."}</p>
         </div>
       ) : (
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
@@ -174,7 +156,7 @@ function History() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.03 }}
-                className={`overflow-hidden rounded-3xl border bg-[#111631]/80 shadow-2xl shadow-black/20 ${
+                className={`overflow-hidden rounded-2xl border bg-[#0e1126] ${
                   isSelected ? "border-indigo-400" : "border-white/10"
                 }`}
               >
@@ -184,7 +166,7 @@ function History() {
                     onClick={() => toggleSelected(review._id)}
                     className="text-left"
                   >
-                    <h2 className="text-lg font-black capitalize text-white">
+                    <h2 className="text-sm font-semibold capitalize text-white">
                       {review.language || "Unknown"} {review.mode || "review"}
                     </h2>
                     <p className="mt-1 text-sm text-slate-500">
@@ -210,11 +192,16 @@ function History() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteReport(review._id)}
+                      onClick={() => {
+                        // Deleting is permanent, so it takes a second click.
+                        if (pendingDelete === review._id) return deleteReport(review._id);
+                        setPendingDelete(review._id);
+                      }}
+                      onBlur={() => setPendingDelete(null)}
                       className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-rose-300 hover:bg-rose-500/10"
                       aria-label="Delete report"
                     >
-                      <Trash2 size={17} />
+                      {pendingDelete === review._id ? <span className="text-xs font-bold">Sure?</span> : <Trash2 size={17} />}
                     </button>
                   </div>
                 </div>
@@ -223,6 +210,10 @@ function History() {
                   <p className="line-clamp-2 text-sm leading-6 text-slate-400">
                     {review.problemStatement || "CodeMind analysis report"}
                   </p>
+                  <Link to={`/report/${review._id}`} className="mt-3 inline-block text-sm font-bold text-violet-300 hover:text-white">
+                    Open report
+                    {typeof review.report?.qualityScore === "number" && ` · score ${review.report.qualityScore}`}
+                  </Link>
                   <pre className="mt-4 max-h-40 overflow-auto rounded-2xl border border-white/10 bg-[#0b0e20] p-4 text-xs leading-6 text-slate-300">
                     {review.code}
                   </pre>

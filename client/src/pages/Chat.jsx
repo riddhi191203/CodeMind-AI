@@ -1,36 +1,57 @@
-import { useEffect, useRef, useState } from "react";
-import { Bot, Send, Sparkles, User } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Bot, Send, Sparkles, Square, Trash2, User } from "lucide-react";
 import { motion } from "framer-motion";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import toast from "react-hot-toast";
 
+import Markdown from "../components/Markdown";
 import MainLayout from "../layouts/MainLayout";
+
+const starters = [
+  "Explain closures in JavaScript with an example",
+  "How do I approach a sliding window problem?",
+  "What is the difference between SQL and NoSQL?",
+];
 
 function Chat() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const messagesEndRef = useRef(null);
+  const scrollRef = useRef(null);
+  // Follow new text only while the reader is already at the bottom.
+  const followRef = useRef(true);
+  const abortRef = useRef(null);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages]);
+  // Cancel an in-flight answer when leaving the page.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
-  const sendMessage = async () => {
-    if (!message.trim()) return;
+  useLayoutEffect(() => {
+    const box = scrollRef.current;
+    // Jump, don't animate: a smooth scroll restarted on every update stutters.
+    if (box && followRef.current) box.scrollTop = box.scrollHeight;
+  }, [messages, loading]);
 
-    const currentMessage = message;
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "user",
-        content: currentMessage,
-      },
-    ]);
+  const handleScroll = () => {
+    const box = scrollRef.current;
+    followRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  };
+
+  const sendMessage = async (text = message) => {
+    const question = text.trim();
+    if (!question || loading) return;
+
+    // The whole conversation goes along so follow-up questions make sense.
+    const history = [...messages, { role: "user", content: question }];
+    const showAnswer = (content) => setMessages([...history, { role: "ai", content }]);
+
+    followRef.current = true;
+    setMessages(history);
     setMessage("");
     setLoading(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let answer = "";
+    let timer = null;
 
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/chat`, {
@@ -39,38 +60,35 @@ function Chat() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("codemind-token")}`,
         },
-        body: JSON.stringify({
-          message: currentMessage,
-        }),
+        body: JSON.stringify({ messages: history }),
+        signal: controller.signal,
       });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || "Chat request failed");
+      }
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
-      let aiResponse = "";
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "ai",
-          content: "",
-        },
-      ]);
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        aiResponse += decoder.decode(value);
-
-        setMessages((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1].content = aiResponse;
-          return updated;
-        });
+        answer += decoder.decode(value, { stream: true });
+        // Redraw at most about 12 times a second, however fast text arrives.
+        timer ??= setTimeout(() => {
+          timer = null;
+          showAnswer(answer);
+        }, 80);
       }
     } catch (error) {
-      console.log(error);
+      if (error.name !== "AbortError") toast.error(error.message);
     } finally {
+      clearTimeout(timer);
+      // Show whatever arrived, including after Stop.
+      if (answer) showAnswer(answer);
       setLoading(false);
     }
   };
@@ -80,27 +98,26 @@ function Chat() {
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex h-[calc(100dvh-120px)] xl:h-[calc(100vh-116px)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#101218]/95 shadow-2xl shadow-black/30"
+        className="flex h-[calc(100dvh-104px)] flex-col overflow-hidden panel"
       >
         <div className="flex items-center justify-between border-b border-white/10 p-4">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.22em] text-indigo-400">
-              Module 05
-            </p>
-            <h1 className="mt-2 text-4xl font-black tracking-tight text-white">
-              AI Chat Assistant
-            </h1>
+            <h1 className="text-xl font-bold tracking-tight text-white">AI Chat Assistant</h1>
+            <p className="mt-1 text-sm text-slate-400">Follow-up questions keep the context.</p>
           </div>
 
-          <div className="hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 sm:flex">
-            <Sparkles size={18} className="text-indigo-300" />
-            <span className="text-sm font-medium text-slate-200">
-              CodeMind AI
-            </span>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMessages([])}
+            disabled={loading || !messages.length}
+            className="btn btn-secondary shrink-0 whitespace-nowrap"
+          >
+            <Trash2 size={16} />
+            New chat
+          </button>
         </div>
 
-        <div className="flex-1 overflow-auto bg-[#0d0f14] px-4 py-6">
+        <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-auto bg-[#0d0f14] px-4 py-6 [scrollbar-gutter:stable]">
           {messages.length === 0 && (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-400 text-slate-950 shadow-[0_0_40px_rgba(52,211,153,0.22)]">
@@ -113,6 +130,14 @@ function Chat() {
                 Ask about debugging, DSA, optimization, architecture, or
                 interview preparation.
               </p>
+              <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
+                {starters.map((starter) => (
+                  <button key={starter} type="button" onClick={() => sendMessage(starter)} className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/10">
+                    <Sparkles size={14} className="mr-2 inline text-indigo-300" />
+                    {starter}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -127,14 +152,14 @@ function Chat() {
                 }`}
               >
                 <div
-                  className={`flex max-w-[85%] gap-3 ${
-                    msg.role === "user" ? "flex-row-reverse" : ""
+                  className={`flex min-w-0 max-w-[85%] gap-3 ${
+                    msg.role === "user" ? "flex-row-reverse" : "w-full"
                   }`}
                 >
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                       msg.role === "user"
-                        ? "brand-gradient text-white"
+                        ? "bg-violet-600 text-white"
                         : "bg-white/[0.07] text-slate-300"
                     }`}
                   >
@@ -142,20 +167,20 @@ function Chat() {
                   </div>
 
                   <div
-                    className={`rounded-2xl border px-4 py-3 text-sm leading-6 shadow-lg ${
+                    className={`min-w-0 rounded-2xl border px-4 py-3 text-sm leading-6 shadow-lg ${
                       msg.role === "user"
-                        ? "border-violet-400/30 brand-gradient text-white"
-                        : "border-white/10 bg-white/[0.06] text-slate-200"
+                        ? "border-violet-400/30 bg-violet-600 text-white"
+                        : "flex-1 border-white/10 bg-white/[0.06] text-slate-200"
                     }`}
                   >
-                    <div
-                      className={`prose max-w-none ${
-                        msg.role === "user" ? "prose-slate" : "prose-invert"
-                      }`}
-                    >
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {msg.content}
-                      </ReactMarkdown>
+                    <div data-testid={`message-${msg.role}`}>
+                      {msg.role === "user" ? (
+                        <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                      ) : (
+                        <Markdown streaming={loading && index === messages.length - 1}>
+                          {msg.content}
+                        </Markdown>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -163,7 +188,7 @@ function Chat() {
             ))}
           </div>
 
-          {loading && (
+          {loading && messages.at(-1)?.role === "user" && (
             <div className="mx-auto mt-5 flex max-w-4xl items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.07] text-slate-300">
                 <Bot size={17} />
@@ -178,7 +203,6 @@ function Chat() {
             </div>
           )}
 
-          <div ref={messagesEndRef} />
         </div>
 
         <div className="border-t border-white/10 bg-[#101218] p-4">
@@ -196,11 +220,11 @@ function Chat() {
 
             <button
               type="button"
-              onClick={sendMessage}
-              disabled={loading}
-              className="brand-gradient flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg shadow-violet-950/30 transition disabled:opacity-50"
+              onClick={() => (loading ? abortRef.current?.abort() : sendMessage())}
+              aria-label={loading ? "Stop generating" : "Send message"}
+              className="bg-violet-600 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg shadow-violet-950/30 transition"
             >
-              <Send size={20} />
+              {loading ? <Square size={18} /> : <Send size={20} />}
             </button>
           </div>
         </div>

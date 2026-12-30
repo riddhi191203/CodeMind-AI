@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { motion } from "framer-motion";
-import html2pdf from "html2pdf.js";
 import toast from "react-hot-toast";
 import {
   Activity,
+  ArrowUpRight,
   Brain,
   Bug,
   Code2,
@@ -15,9 +15,14 @@ import {
   Upload,
 } from "lucide-react";
 
+import { Link } from "react-router-dom";
+
 import api from "../api/api";
 import MainLayout from "../layouts/MainLayout";
 import ReviewOutput from "../components/ReviewOutput";
+import ScoreCard from "../components/ScoreCard";
+import { extensions } from "../utils/report";
+import { autoSelectLanguage, detectOnEditorPaste } from "../utils/announceLanguage";
 
 const languages = [
   "javascript",
@@ -34,28 +39,29 @@ const languages = [
 const analysisModes = [
   {
     value: "review",
+    hint: "Quality score, issues and security risks. Your code is not rewritten.",
     label: "Review",
     icon: FileText,
   },
   {
-    value: "fix",
+    value: "bugfix",
+    hint: "Finds real bugs and returns corrected code.",
     label: "Bug Fix",
     icon: Bug,
   },
   {
     value: "explain",
+    hint: "Walks through what the code does in plain words.",
     label: "Explain",
     icon: Brain,
   },
   {
     value: "optimize",
+    hint: "Makes it faster or lighter and shows the new code.",
     label: "Optimize",
     icon: Gauge,
   },
 ];
-
-const defaultProblem =
-  "Analyze correctness, maintainability, performance, security, and complexity.";
 
 function ModeButton({ mode, selected, onClick }) {
   const Icon = mode.icon;
@@ -64,9 +70,9 @@ function ModeButton({ mode, selected, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
+      className={`flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-2 text-sm font-medium transition ${
         selected
-          ? "border-violet-400 brand-gradient text-white shadow-lg shadow-violet-950/30"
+          ? "border-violet-400 bg-violet-500/20 text-white"
           : "border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/10 hover:text-white"
       }`}
     >
@@ -79,11 +85,12 @@ function ModeButton({ mode, selected, onClick }) {
 function Reviewer() {
   const [code, setCode] = useState("");
   const [review, setReview] = useState("");
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [language, setLanguage] = useState("javascript");
   const [mode, setMode] = useState("review");
   const [file, setFile] = useState(null);
-  const [problemStatement, setProblemStatement] = useState(defaultProblem);
+  const [problemStatement, setProblemStatement] = useState("");
 
   const selectedMode = useMemo(
     () => analysisModes.find((item) => item.value === mode),
@@ -101,11 +108,14 @@ function Reviewer() {
       return;
     }
 
+    // Typed code gets the same check as pasted code.
+    const target = autoSelectLanguage(code, language, setLanguage);
+
     try {
       setLoading(true);
 
       const formData = new FormData();
-      formData.append("language", language);
+      formData.append("language", target);
       formData.append("mode", mode);
       formData.append("problemStatement", problemStatement);
       formData.append("code", code);
@@ -119,125 +129,60 @@ function Reviewer() {
       });
 
       setReview(data.review);
+      setResult({ report: data.report, id: data.reviewId });
       toast.success("AI review generated");
     } catch (error) {
-      console.log(error);
-      toast.error("Something went wrong");
+      toast.error(error.response?.data?.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
   };
 
-const exportPdf = async () => {
-  try {
+  const handleMount = detectOnEditorPaste(setLanguage);
+
+  const exportPdf = async () => {
     if (!review) {
-      toast.error(
-        "Generate review first"
-      );
+      toast.error("Generate review first");
       return;
     }
 
-    toast.loading(
-      "Generating PDF...",
-      {
-        id: "pdf",
-      }
-    );
+    toast.loading("Generating PDF...", { id: "pdf" });
 
-    // Create clean printable content
-    const container =
-      document.createElement(
-        "div"
-      );
+    try {
+      const { default: html2pdf } = await import("html2pdf.js");
 
-    container.style.padding =
-      "40px";
+      const container = document.createElement("div");
+      container.style.cssText =
+        "padding:40px;width:700px;background:#fff;color:#000;font-family:Arial,sans-serif;line-height:1.7";
 
-    container.style.width =
-      "900px";
+      const title = document.createElement("h1");
+      title.style.fontSize = "28px";
+      title.textContent = "CodeMind AI Report";
 
-    container.style.background =
-      "#ffffff";
+      // textContent, never innerHTML: the report quotes user code verbatim.
+      const body = document.createElement("pre");
+      body.style.cssText = "white-space:pre-wrap;word-wrap:break-word;font-size:13px";
+      body.textContent = review.replace(/^#+ /gm, "").replace(/```\w*/g, "");
 
-    container.style.color =
-      "#000000";
+      container.append(title, body);
 
-    container.style.fontFamily =
-      "Arial, sans-serif";
+      await html2pdf()
+        .from(container)
+        .set({
+          margin: 10,
+          filename: "CodeMind-Report.pdf",
+          image: { type: "jpeg", quality: 0.95 },
+          html2canvas: { scale: 2 },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        })
+        .save();
 
-    container.style.lineHeight =
-      "1.7";
-
-    container.innerHTML = `
-      <h1 style="
-        font-size:32px;
-        margin-bottom:20px;
-      ">
-        CodeMind AI Report
-      </h1>
-
-      <pre style="
-        white-space:pre-wrap;
-        word-wrap:break-word;
-        font-size:14px;
-      ">
-${review
-  .replace(/#/g, "")
-  .replace(/```/g, "")}
-      </pre>
-    `;
-
-    document.body.appendChild(
-      container
-    );
-
-    await html2pdf()
-      .from(container)
-      .set({
-        margin: 10,
-
-        filename:
-          "CodeMind-Report.pdf",
-
-        image: {
-          type: "jpeg",
-          quality: 1,
-        },
-
-        html2canvas: {
-          scale: 2,
-        },
-
-        jsPDF: {
-          unit: "mm",
-          format: "a4",
-          orientation:
-            "portrait",
-        },
-      })
-      .save();
-
-    document.body.removeChild(
-      container
-    );
-
-    toast.success(
-      "PDF exported",
-      {
-        id: "pdf",
-      }
-    );
-  } catch (error) {
-    console.log(error);
-
-    toast.error(
-      "Export failed",
-      {
-        id: "pdf",
-      }
-    );
-  }
-};
+      toast.success("PDF exported", { id: "pdf" });
+    } catch (error) {
+      console.log(error);
+      toast.error("Export failed", { id: "pdf" });
+    }
+  };
 
   const handleFileUpload = (event) => {
     const uploadedFile = event.target.files[0];
@@ -248,30 +193,26 @@ ${review
     const reader = new FileReader();
     reader.onload = ({ target }) => setCode(target.result);
     reader.readAsText(uploadedFile);
+
+    const extension = uploadedFile.name.split(".").pop().toLowerCase();
+    const detected = languages.find((item) => extensions[item] === extension);
+    if (detected) setLanguage(detected);
   };
 
   return (
     <MainLayout>
-      <div className="grid min-h-0 xl:h-[calc(100vh-116px)] gap-5 xl:grid-cols-[minmax(0,1.04fr)_minmax(420px,0.96fr)] xl:overflow-hidden">
+      <div className="grid min-h-0 xl:h-[calc(100vh-104px)] gap-5 xl:grid-cols-[minmax(0,1.04fr)_minmax(420px,0.96fr)] xl:overflow-hidden">
         <motion.section
           initial={{ opacity: 0, x: -14 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#101218]/95 shadow-2xl shadow-black/30"
+          className="flex min-h-0 flex-col overflow-hidden panel"
         >
           <div className="border-b border-white/10 p-4">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+            <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-start 2xl:justify-between">
               <div>
-                <p className="text-sm font-bold uppercase tracking-[0.22em] text-indigo-400">
-                  Module 01
-                </p>
-                <p className="mt-3 text-sm font-medium text-indigo-300">
-                  AI Reviewer
-                </p>
-                <h1 className="mt-1 text-4xl font-black tracking-tight text-white">
-                  AI Code Review
-                </h1>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
-                  Quality score, security risks, optimizations and best practices.
+                <h1 className="text-xl font-bold tracking-tight text-white">AI Code Review</h1>
+                <p className="mt-1 max-w-xl text-sm text-slate-400">
+                  {selectedMode?.hint}
                 </p>
               </div>
 
@@ -279,7 +220,7 @@ ${review
                 <button
                   type="button"
                   onClick={exportPdf}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-sm font-medium text-slate-200 hover:bg-white/10"
+                  className="btn btn-secondary whitespace-nowrap"
                 >
                   <Download size={16} />
                   Export
@@ -288,7 +229,7 @@ ${review
                   type="button"
                   onClick={analyzeCode}
                   disabled={loading}
-                  className="brand-gradient inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-950/30 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="btn btn-primary whitespace-nowrap"
                 >
                   {loading ? (
                     <Activity size={17} className="animate-pulse" />
@@ -300,7 +241,7 @@ ${review
               </div>
             </div>
 
-            <div className="mt-4 grid gap-3 lg:grid-cols-[160px_1fr]">
+            <div className="mt-4 grid gap-3 lg:grid-cols-[140px_1fr]">
               <select
                 value={language}
                 onChange={(event) => setLanguage(event.target.value)}
@@ -319,7 +260,14 @@ ${review
                     key={item.value}
                     mode={item}
                     selected={mode === item.value}
-                    onClick={() => setMode(item.value)}
+                    onClick={() => {
+                      // The old output belongs to the old mode.
+                      if (mode !== item.value) {
+                        setReview("");
+                        setResult(null);
+                      }
+                      setMode(item.value);
+                    }}
                   />
                 ))}
               </div>
@@ -330,6 +278,8 @@ ${review
                 value={problemStatement}
                 onChange={(event) => setProblemStatement(event.target.value)}
                 rows={2}
+                aria-label="Notes for the AI"
+                placeholder="Optional: anything the AI should focus on"
                 className="resize-none rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm leading-6 text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-violet-400/50"
               />
 
@@ -351,6 +301,7 @@ ${review
           <div className="min-h-[460px] flex-1">
             <Editor
               height="100%"
+              onMount={handleMount}
               language={language}
               theme="vs-dark"
               value={code}
@@ -373,7 +324,7 @@ ${review
         <motion.section
           initial={{ opacity: 0, x: 14 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex min-h-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#101218]/95 shadow-2xl shadow-black/30"
+          className="flex min-h-0 flex-col overflow-hidden panel"
         >
           <div className="flex items-center justify-between border-b border-white/10 p-4">
             <div className="flex items-center gap-3">
@@ -404,12 +355,23 @@ ${review
                 </p>
               </div>
             ) : (
+              <div className="space-y-4">
+                {result && (
+                  <>
+                    <ScoreCard report={result.report} />
+                    <Link to={`/report/${result.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-violet-300 hover:text-white">
+                      Open full report to share it
+                      <ArrowUpRight size={15} />
+                    </Link>
+                  </>
+                )}
               <ReviewOutput
                 review={
                   review ||
-                  "Choose a mode, paste your code, and CodeMind AI will generate a focused review here."
+                  `Paste your code and press ${actionLabel}. ${selectedMode?.hint}`
                 }
               />
+              </div>
             )}
           </div>
         </motion.section>

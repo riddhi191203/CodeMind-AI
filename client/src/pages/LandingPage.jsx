@@ -6,6 +6,16 @@ import CodeBlock from "../components/ui/CodeBlock";
 
 const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
 
+const features = [
+  ["AI Code Review", "A quality score, security risks and concrete suggestions for your code."],
+  ["AI Error Solver", "Paste a stack trace and get the root cause with a corrected version."],
+  ["AI Refactoring Engine", "Cleaner naming and smaller functions, with the goals you choose."],
+  ["Code Translator", "Convert a program between nine languages and compare both versions."],
+  ["Side-by-side diffs", "See exactly which lines the AI changed before you copy them."],
+  ["Shareable reports", "Turn any report into a public link, and switch it off any time."],
+  ["Progress dashboard", "Track your quality score over time and see what you review most."],
+];
+
 function LandingPage() {
   return (
     <div className="min-h-screen overflow-hidden bg-[#050716] text-white">
@@ -39,7 +49,7 @@ function LandingPage() {
           <div className="text-center lg:text-left">
             <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-400/10 px-4 py-2 text-xs sm:text-sm font-bold text-indigo-300 lg:mx-0">
               <Zap size={15} />
-              New - Complexity Analyzer 2.0
+              Code diffs, shareable reports and progress tracking
             </div>
             <h1 className="mt-6 sm:mt-8 text-3xl min-[480px]:text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.08] tracking-tight">
               The AI engineer that{" "}
@@ -66,21 +76,18 @@ function LandingPage() {
           <div className="w-full min-w-0 rounded-3xl border border-white/10 bg-[#0d1022]/80 p-4 shadow-2xl shadow-black/40">
             <CodeBlock
               code={`function getUsers(users) {\n  return users.filter((user) => user.active === true);\n}\n\n// CodeMind checks quality, security,\n// complexity and refactor options.`}
-              minHeight="min-h-[330px]"
+              minHeight="min-h-[220px]"
             />
           </div>
         </section>
 
         <section id="features" className="mx-auto max-w-7xl px-5 pb-20">
           <div className="grid gap-4 md:grid-cols-3">
-            {["AI Code Review", "AI Error Solver", "AI Refactoring Engine"].map((item) => (
-              <div key={item} className="rounded-3xl border border-white/10 bg-white/[0.045] p-6">
+            {features.map(([title, text]) => (
+              <div key={title} className="rounded-3xl border border-white/10 bg-white/[0.045] p-6">
                 <Sparkles className="text-indigo-300" />
-                <h2 className="mt-5 text-2xl font-black">{item}</h2>
-                <p className="mt-3 text-slate-400">
-                  Production-focused analysis with clear suggestions and clean
-                  output.
-                </p>
+                <h2 className="mt-5 text-2xl font-black">{title}</h2>
+                <p className="mt-3 text-slate-400">{text}</p>
               </div>
             ))}
           </div>

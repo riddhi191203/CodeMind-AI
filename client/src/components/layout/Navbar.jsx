@@ -1,73 +1,73 @@
-import { Bell, Menu } from "lucide-react";
-import toast from "react-hot-toast";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ExternalLink, LogOut, Menu, PanelLeft, Settings } from "lucide-react";
 
-function Navbar({
-  onOpenSidebar,
-  onToggleSidebar,
-}) {
+import { AuthContext } from "../../context/auth-context";
+import { pageName } from "./nav";
+
+const itemClass = "flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-300 hover:bg-white/5 hover:text-white";
+
+function UserMenu() {
+  const { user, logout } = useContext(AuthContext);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const close = (event) => {
+      if (event.key === "Escape" || (event.type === "pointerdown" && !ref.current.contains(event.target))) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+
+  const initials = user?.name?.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "U";
+
   return (
-    <header className="sticky top-0 z-40 flex h-[72px] items-center justify-between border-b border-white/10 bg-[#090b1d]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-7">
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-label="Account menu" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">
+        {initials}
+      </button>
 
-      {/* Left */}
-      <div className="flex items-center gap-4">
-
-        {/* Mobile Menu */}
-        <button
-          type="button"
-          onClick={onOpenSidebar}
-          className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white lg:hidden"
-        >
-          <Menu size={20} />
-        </button>
-
-        {/* Desktop Toggle */}
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="hidden h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white lg:flex"
-        >
-          <Menu size={20} />
-        </button>
-
-        {/* Title */}
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-2xl font-black text-white truncate leading-tight">
-            CodeMind AI
-          </h1>
-
-          <p className="hidden sm:block text-xs sm:text-sm text-slate-500 mt-0.5">
-            AI Engineering Workspace
-          </p>
+      {open && (
+        <div className="panel absolute right-0 mt-2 w-60 overflow-hidden shadow-2xl shadow-black/50">
+          <div className="border-b border-white/10 px-4 py-3">
+            <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
+            <p className="truncate text-xs text-slate-500">{user?.email}</p>
+          </div>
+          <Link to="/profile" className={itemClass}><Settings size={15} />Settings</Link>
+          <a href="https://github.com/riddhi191203/CodeMind-AI" target="_blank" rel="noreferrer" className={itemClass}>
+            <ExternalLink size={15} />Source code
+          </a>
+          <button type="button" onClick={logout} className={`${itemClass} cursor-pointer border-t border-white/10`}>
+            <LogOut size={15} />Sign out
+          </button>
         </div>
+      )}
+    </div>
+  );
+}
 
-      </div>
+function Navbar({ onOpenSidebar, onToggleSidebar }) {
+  const { pathname } = useLocation();
 
-      {/* Right */}
+  return (
+    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/10 bg-[#070918]/90 px-4 backdrop-blur sm:px-6">
       <div className="flex items-center gap-3">
-
-        <button
-          type="button"
-          className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white"
-        >
-          <Bell size={18} />
-
-          <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-violet-400" />
+        <button type="button" onClick={onOpenSidebar} aria-label="Open menu" className="btn btn-secondary px-2 lg:hidden">
+          <Menu size={18} />
         </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            toast.success(
-              "You are already using CodeMind Pro"
-            )
-          }
-          className="brand-gradient rounded-2xl px-3 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-violet-950/30 shrink-0"
-        >
-          Upgrade
+        <button type="button" onClick={onToggleSidebar} aria-label="Toggle sidebar" className="btn btn-secondary hidden px-2 lg:inline-flex">
+          <PanelLeft size={16} />
         </button>
-
+        <p className="text-sm font-semibold text-slate-200">{pageName(pathname)}</p>
       </div>
-
+      <UserMenu />
     </header>
   );
 }

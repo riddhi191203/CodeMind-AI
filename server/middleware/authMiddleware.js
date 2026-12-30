@@ -1,35 +1,26 @@
 import jwt from "jsonwebtoken";
 
-const protect = (req, res, next) => {
+import User from "../models/User.js";
+
+const unauthorized = (res) => res.status(401).json({ message: "Unauthorized" });
+
+const protect = async (req, res, next) => {
+  const [scheme, token] = (req.headers.authorization || "").split(" ");
+  if (scheme !== "Bearer" || !token) return unauthorized(res);
+
+  let decoded;
   try {
-    const authHeader =
-      req.headers.authorization;
-
-    if (
-      !authHeader ||
-      !authHeader.startsWith("Bearer ")
-    ) {
-      return res.status(401).json({
-        message: "Unauthorized",
-      });
-    }
-
-    const token =
-      authHeader.split(" ")[1];
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    req.user = decoded;
-
-    next();
-  } catch (error) {
-    res.status(401).json({
-      message: "Unauthorized",
-    });
+    decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+  } catch {
+    return unauthorized(res);
   }
+
+  // A password change or account deletion ends every session issued before it.
+  const user = await User.findById(decoded.id).select("tokenVersion").lean();
+  if (!user || (user.tokenVersion || 0) !== (decoded.tv || 0)) return unauthorized(res);
+
+  req.user = { id: decoded.id };
+  next();
 };
 
 export default protect;

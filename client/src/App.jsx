@@ -2,39 +2,39 @@ import {
   BrowserRouter,
   Routes,
   Route,
-  Navigate,
 } from "react-router-dom";
 
 import {
   AnimatePresence,
 } from "framer-motion";
 
+import { lazy, Suspense } from "react";
+
 import LandingPage from "./pages/LandingPage";
-
-import Dashboard from "./pages/Dashboard";
-
-import Reviewer from "./pages/Reviewer";
-
-import History from "./pages/History";
-
-import Register from "./pages/Register";
-
-import Login from "./pages/Login";
-
-import Chat from "./pages/Chat";
-import Profile from "./pages/Profile";
-import {
-  ForgotPassword,
-  ResetPassword,
-} from "./pages/PasswordReset";
-import {
-  CodeEditor,
-  Complexity,
-  ErrorSolver,
-  Refactor,
-} from "./pages/ToolPages";
-
 import ProtectedRoute from "./routes/ProtectedRoute";
+
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Translator = lazy(() => import("./pages/Translator"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Reviewer = lazy(() => import("./pages/Reviewer"));
+const History = lazy(() => import("./pages/History"));
+const Report = lazy(() => import("./pages/Report"));
+const SharedReport = lazy(() => import("./pages/SharedReport"));
+const Register = lazy(() => import("./pages/Register"));
+const Login = lazy(() => import("./pages/Login"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Profile = lazy(() => import("./pages/Profile"));
+
+const fromModule = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const passwordPages = () => import("./pages/PasswordReset");
+const toolPages = () => import("./pages/ToolPages");
+
+const ForgotPassword = fromModule(passwordPages, "ForgotPassword");
+const ResetPassword = fromModule(passwordPages, "ResetPassword");
+const CodeEditor = fromModule(toolPages, "CodeEditor");
+const Complexity = fromModule(toolPages, "Complexity");
+const ErrorSolver = fromModule(toolPages, "ErrorSolver");
+const Refactor = fromModule(toolPages, "Refactor");
 
 function App() {
   return (
@@ -44,6 +44,7 @@ function App() {
         mode="wait"
       >
 
+        <Suspense fallback={<div className="min-h-screen bg-[#050716]" />}>
         <Routes>
 
           {/* Public Routes */}
@@ -82,7 +83,18 @@ function App() {
             }
           />
 
+          <Route path="/share/:shareId" element={<SharedReport />} />
+
           {/* Protected Routes */}
+          <Route
+            path="/report/:id"
+            element={
+              <ProtectedRoute>
+                <Report />
+              </ProtectedRoute>
+            }
+          />
+
           <Route
             path="/dashboard"
             element={
@@ -164,18 +176,25 @@ function App() {
             }
           />
 
-          {/* Redirect Unknown Routes */}
+          <Route
+            path="/translate"
+            element={
+              <ProtectedRoute>
+                <Translator />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Unknown Routes */}
           <Route
             path="*"
             element={
-              <Navigate
-                to="/"
-                replace
-              />
+              <NotFound />
             }
           />
 
         </Routes>
+        </Suspense>
 
       </AnimatePresence>
 

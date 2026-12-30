@@ -8,29 +8,42 @@ import {
   formatCode,
   getReviewById,
   getReviewHistory,
+  getReviewStats,
+  getSharedReview,
   getSupportedLanguages,
   refactorCode,
   reviewCode,
+  shareReview,
   solveError,
+  translateCode,
+  unshareReview,
 } from "../controllers/reviewController.js";
 
 import upload from "../middleware/uploadMiddleware.js";
 import protect from "../middleware/authMiddleware.js";
+import validateId from "../middleware/validateId.js";
+import { aiLimiter } from "../middleware/rateLimiters.js";
 
 const router = express.Router();
+const ai = [protect, aiLimiter, upload.single("file")];
 
 router.get("/languages", getSupportedLanguages);
+router.get("/shared/:shareId", getSharedReview);
 
-router.post("/analyze", protect, upload.single("file"), reviewCode);
-router.post("/error-solver", protect, upload.single("file"), solveError);
-router.post("/refactor", protect, upload.single("file"), refactorCode);
-router.post("/complexity", protect, upload.single("file"), analyzeComplexity);
-router.post("/format", protect, upload.single("file"), formatCode);
+router.post("/analyze", ai, reviewCode);
+router.post("/error-solver", ai, solveError);
+router.post("/refactor", ai, refactorCode);
+router.post("/complexity", ai, analyzeComplexity);
+router.post("/format", ai, formatCode);
+router.post("/translate", protect, aiLimiter, translateCode);
 
 router.get("/history", protect, getReviewHistory);
+router.get("/stats", protect, getReviewStats);
 router.post("/compare", protect, compareReviews);
-router.get("/:id/download", protect, downloadReview);
-router.get("/:id", protect, getReviewById);
-router.delete("/:id", protect, deleteReview);
+router.get("/:id/download", protect, validateId, downloadReview);
+router.post("/:id/share", protect, validateId, shareReview);
+router.delete("/:id/share", protect, validateId, unshareReview);
+router.get("/:id", protect, validateId, getReviewById);
+router.delete("/:id", protect, validateId, deleteReview);
 
 export default router;

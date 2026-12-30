@@ -9,6 +9,9 @@ const reviewSchema = new mongoose.Schema(
 
     language: String,
 
+    // Only set for translations.
+    targetLanguage: String,
+
     mode: String,
 
     title: {
@@ -25,6 +28,12 @@ const reviewSchema = new mongoose.Schema(
     code: String,
 
     review: String,
+
+    // Set only while the owner has a public link turned on.
+    shareId: {
+      type: String,
+      index: { unique: true, sparse: true },
+    },
 
     report: {
       qualityScore: Number,
@@ -48,6 +57,8 @@ const reviewSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+reviewSchema.index({ user: 1, createdAt: -1 });
 
 const Review = mongoose.model(
   "Review",

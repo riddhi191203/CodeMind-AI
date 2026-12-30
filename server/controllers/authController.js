@@ -2,11 +2,13 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
+import Review from "../models/Review.js";
 import User from "../models/User.js";
+import { passwordProblem } from "../utils/password.js";
 import { isEmailConfigured, sendPasswordResetEmail } from "../utils/email.js";
 
 const signToken = (user) =>
-  jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+  jwt.sign({ id: user._id, tv: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "7d" });
 
 const publicUser = (user) => ({
   id: user._id,
@@ -16,73 +18,67 @@ const publicUser = (user) => ({
   bio: user.bio,
   role: user.role,
   provider: user.provider,
+  createdAt: user.createdAt,
 });
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Request bodies are untrusted: anything that is not a string counts as empty.
+const text = (value) => (typeof value === "string" ? value.trim() : "");
 
 export const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = text(req.body.name);
+    const email = text(req.body.email).toLowerCase();
+    const { password } = req.body;
 
     if (!name || !email || !password) {
-      return res.status(400).json({
-        message: "Name, email and password are required",
-      });
+      return res.status(400).json({ message: "Name, email and password are required" });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-
-    if (existingUser) {
-      return res.status(400).json({
-        message: "User already exists",
-      });
+    if (name.length > 80) {
+      return res.status(400).json({ message: "Name must be at most 80 characters" });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({ message: "Enter a valid email address" });
+    }
+
+    const problem = passwordProblem(password);
+    if (problem) return res.status(400).json({ message: problem });
+
+    if (await User.findOne({ email })) {
+      return res.status(400).json({ message: "User already exists" });
+    }
 
     const user = await User.create({
       name,
-      email: email.toLowerCase(),
-      password: hashedPassword,
+      email,
+      password: await bcrypt.hash(password, 10),
     });
 
-    res.status(201).json({
-      token: signToken(user),
-      user: publicUser(user),
-    });
+    res.status(201).json({ token: signToken(user), user: publicUser(user) });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
 export const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = text(req.body.email).toLowerCase();
+    const { password } = req.body;
 
-    const user = await User.findOne({ email: email?.toLowerCase() });
+    const user = email && typeof password === "string" ? await User.findOne({ email }) : null;
 
-    if (!user) {
-      return res.status(400).json({
-        message: "Invalid email or password",
-      });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(400).json({ message: "Invalid email or password" });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-
-    if (!isMatch) {
-      return res.status(400).json({
-        message: "Invalid email or password",
-      });
-    }
-
-    res.status(200).json({
-      token: signToken(user),
-      user: publicUser(user),
-    });
+    res.json({ token: signToken(user), user: publicUser(user) });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -100,35 +96,75 @@ export const getProfile = async (req, res) => {
   });
 };
 
+const PROFILE_LIMITS = { name: 80, role: 80, bio: 500 };
+
 export const updateProfile = async (req, res) => {
-  const allowed = ["name", "avatar", "bio", "role"];
-  const updates = allowed.reduce((data, key) => {
-    if (req.body[key] !== undefined) data[key] = req.body[key];
-    return data;
-  }, {});
+  const updates = {};
+
+  for (const [key, limit] of Object.entries(PROFILE_LIMITS)) {
+    if (req.body[key] === undefined) continue;
+
+    const value = text(req.body[key]);
+    if (value.length > limit) {
+      return res.status(400).json({ message: `${key} must be at most ${limit} characters` });
+    }
+    updates[key] = value;
+  }
+
+  if (updates.name === "") {
+    return res.status(400).json({ message: "Name is required" });
+  }
 
   const user = await User.findByIdAndUpdate(req.user.id, updates, {
-    new: true,
+    returnDocument: "after",
     runValidators: true,
   });
 
-  if (!user) {
-    return res.status(404).json({
-      message: "User not found",
-    });
+  res.json({ message: "Profile updated", user: publicUser(user) });
+};
+
+const checkPassword = async (userId, password) => {
+  const user = await User.findById(userId);
+  const valid = typeof password === "string" && (await bcrypt.compare(password, user.password));
+  return valid ? user : null;
+};
+
+export const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  const user = await checkPassword(req.user.id, currentPassword);
+  if (!user) return res.status(400).json({ message: "Current password is incorrect" });
+
+  const problem = passwordProblem(newPassword);
+  if (problem) return res.status(400).json({ message: problem });
+
+  if (newPassword === currentPassword) {
+    return res.status(400).json({ message: "Choose a password you are not already using" });
   }
 
-  res.status(200).json({
-    message: "Profile updated",
-    user: publicUser(user),
-  });
+  user.password = await bcrypt.hash(newPassword, 10);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+
+  // Other devices are signed out; this one gets a fresh token.
+  res.json({ message: "Password changed", token: signToken(user) });
+};
+
+export const deleteAccount = async (req, res) => {
+  const user = await checkPassword(req.user.id, req.body.password);
+  if (!user) return res.status(400).json({ message: "Password is incorrect" });
+
+  await Review.deleteMany({ user: user._id });
+  await user.deleteOne();
+
+  res.json({ message: "Account deleted" });
 };
 
 const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
 
 export const forgotPassword = async (req, res) => {
   try {
-    const email = req.body.email?.trim().toLowerCase();
+    const email = text(req.body.email).toLowerCase();
 
     if (!email) {
       return res.status(400).json({ message: "Email is required" });
@@ -170,9 +206,8 @@ export const resetPassword = async (req, res) => {
   try {
     const { password } = req.body;
 
-    if (typeof password !== "string" || password.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters" });
-    }
+    const problem = passwordProblem(password);
+    if (problem) return res.status(400).json({ message: problem });
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -185,6 +220,7 @@ export const resetPassword = async (req, res) => {
       {
         $set: { password: hashedPassword },
         $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
+        $inc: { tokenVersion: 1 },
       }
     );
 

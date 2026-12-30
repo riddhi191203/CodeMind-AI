@@ -39,6 +39,12 @@ const userSchema = new mongoose.Schema(
       default: "local",
     },
 
+    // Bumped to sign out every existing session.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+
     resetPasswordToken: String,
 
     resetPasswordExpires: Date,

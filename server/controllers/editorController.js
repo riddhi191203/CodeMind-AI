@@ -1,72 +1,66 @@
 import axios from "axios";
 
-export const runCode = async (
-  req,
-  res
-) => {
-  try {
+const LANGUAGE_MAP = {
+  javascript: "nodejs",
+  python: "python3",
+  java: "java",
+  cpp: "cpp17",
+  c: "c",
+  go: "go",
+  rust: "rust",
+  php: "php",
+};
 
-    const {
-      code,
-      language,
-    } = req.body;
+export const runCode = async (req, res) => {
+  const { code, language } = req.body;
 
-    const languageMap = {
-      javascript: "nodejs",
-      python: "python3",
-      java: "java",
-      cpp: "cpp17",
-      c: "c",
-      go: "go",
-      rust: "rust",
-      php: "php",
-    };
+  if (typeof code !== "string" || !code.trim()) {
+    return res.status(400).json({ success: false, message: "Code is required" });
+  }
 
-    const jdoodleLanguage =
-      languageMap[
-        language
-      ] || "nodejs";
-
-    const response =
-      await axios.post(
-        "https://api.jdoodle.com/v1/execute",
-        {
-          clientId:
-            process.env
-              .JDOODLE_CLIENT_ID,
-
-          clientSecret:
-            process.env
-              .JDOODLE_CLIENT_SECRET,
-
-          script: code,
-
-          language:
-            jdoodleLanguage,
-
-          versionIndex: "0",
-        }
-      );
-
-    return res.status(200).json({
-      success: true,
-      output:
-        response.data.output,
-      memory:
-        response.data.memory,
-      cpuTime:
-        response.data.cpuTime,
-    });
-
-  } catch (error) {
-
-    console.log(error.response?.data);
-
-    return res.status(500).json({
+  if (!Object.hasOwn(LANGUAGE_MAP, language)) {
+    return res.status(400).json({
       success: false,
-      message:
-        error.response?.data ||
-        error.message,
+      message: `Running ${language} is not supported yet`,
     });
+  }
+
+  if (!process.env.JDOODLE_CLIENT_ID || !process.env.JDOODLE_CLIENT_SECRET) {
+    return res.status(503).json({
+      success: false,
+      message: "Code execution is not configured on this server",
+    });
+  }
+
+  try {
+    const { data } = await axios.post(
+      "https://api.jdoodle.com/v1/execute",
+      {
+        clientId: process.env.JDOODLE_CLIENT_ID,
+        clientSecret: process.env.JDOODLE_CLIENT_SECRET,
+        script: code,
+        language: LANGUAGE_MAP[language],
+        versionIndex: "0",
+      },
+      { timeout: 20000 }
+    );
+
+    res.json({
+      success: true,
+      output: data.output,
+      memory: data.memory,
+      cpuTime: data.cpuTime,
+    });
+  } catch (error) {
+    console.log(error.response?.data || error.message);
+
+    if (error.response?.status === 429) {
+      return res.status(429).json({
+        success: false,
+        message: "Today's code execution limit is used up. Try again tomorrow.",
+      });
+    }
+
+    res.status(502).json({ success: false, message: "Code execution service failed" });
   }
 };

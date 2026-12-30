@@ -27,45 +27,27 @@ ReactDOM.createRoot(
 
       {/* Toast Notifications */}
       <Toaster
-        position="top-right"
+        position="top-center"
         reverseOrder={false}
         gutter={12}
         toastOptions={{
           duration: 3000,
 
           style: {
-            background:
-              "#ffffff",
-
-            color:
-              "#0f172a",
-
-            border:
-              "1px solid #e2e8f0",
-
-            borderRadius:
-              "18px",
-
-            padding:
-              "16px 18px",
-
-            boxShadow:
-              "0 10px 30px rgba(15,23,42,0.08)",
-
-            fontSize:
-              "14px",
-
-            fontWeight:
-              "500",
+            background: "#161a33",
+            color: "#f1f5f9",
+            border: "1px solid rgba(255,255,255,0.12)",
+            borderRadius: "12px",
+            fontSize: "14px",
           },
 
           success: {
             iconTheme: {
               primary:
-                "#0f172a",
+                "#34d399",
 
               secondary:
-                "#ffffff",
+                "#161a33",
             },
           },
 

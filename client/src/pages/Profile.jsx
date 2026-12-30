@@ -1,209 +1,124 @@
-import {
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-
+import { useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 import api from "../api/api";
-import {
-  AuthContext,
-} from "../context/auth-context";
-
+import PageHeader from "../components/ui/PageHeader";
+import PasswordInput from "../components/ui/PasswordInput";
+import { AuthContext } from "../context/auth-context";
 import MainLayout from "../layouts/MainLayout";
+import { isStrongPassword } from "../utils/password";
+
+const profileFields = [
+  ["name", "Name", 80],
+  ["role", "Role", 80],
+];
+
+function Section({ title, description, children }) {
+  return (
+    <section className="panel grid gap-6 p-6 lg:grid-cols-[240px_1fr]">
+      <div>
+        <h2 className="font-semibold text-white">{title}</h2>
+        <p className="mt-1 text-sm leading-6 text-slate-400">{description}</p>
+      </div>
+      <div className="max-w-md">{children}</div>
+    </section>
+  );
+}
+
+const report = (error, fallback) => toast.error(error.response?.data?.message || fallback);
 
 function Profile() {
-  const { login } =
-    useContext(AuthContext);
+  const { user, login, logout } = useContext(AuthContext);
 
-  const [loading, setLoading] =
-    useState(false);
-
-  const [form, setForm] =
-    useState({
-      name: "",
-      role: "",
-      bio: "",
-    });
+  const [form, setForm] = useState({ name: "", role: "", bio: "" });
+  const [email, setEmail] = useState(user?.email || "");
+  const [passwords, setPasswords] = useState({ currentPassword: "", newPassword: "" });
+  const [deletePassword, setDeletePassword] = useState("");
+  const [busy, setBusy] = useState("");
 
   useEffect(() => {
-    const loadProfile =
-      async () => {
-        try {
-          const { data } =
-            await api.get(
-              "/api/auth/profile"
-            );
-
-          setForm({
-            name:
-              data.user.name ||
-              "",
-
-            role:
-              data.user.role ||
-              "",
-
-            bio:
-              data.user.bio ||
-              "",
-          });
-        } catch (error) {
-          toast.error(
-            error.response?.data
-              ?.message ||
-              "Failed to load profile"
-          );
-        }
-      };
-
-    loadProfile();
+    api
+      .get("/api/auth/profile")
+      .then(({ data }) => {
+        setForm({ name: data.user.name || "", role: data.user.role || "", bio: data.user.bio || "" });
+        setEmail(data.user.email);
+      })
+      .catch((error) => report(error, "Failed to load profile"));
   }, []);
 
-  const update = async (
-    event
-  ) => {
+  const run = (name, action, fallback) => async (event) => {
     event.preventDefault();
-
+    setBusy(name);
     try {
-      setLoading(true);
-
-      const { data } =
-        await api.put(
-          "/api/auth/profile",
-          form
-        );
-
-      login(
-        data.user,
-        localStorage.getItem(
-          "codemind-token"
-        )
-      );
-
-      toast.success(
-        "Profile updated"
-      );
+      await action();
     } catch (error) {
-      toast.error(
-        error.response?.data
-          ?.message ||
-          "Profile update failed"
-      );
+      report(error, fallback);
     } finally {
-      setLoading(false);
+      setBusy("");
     }
   };
 
+  const saveProfile = run("profile", async () => {
+    const { data } = await api.put("/api/auth/profile", form);
+    login(data.user, localStorage.getItem("codemind-token"));
+    toast.success("Profile updated");
+  }, "Profile update failed");
+
+  const changePassword = run("password", async () => {
+    const { data } = await api.put("/api/auth/password", passwords);
+    login(user, data.token);
+    setPasswords({ currentPassword: "", newPassword: "" });
+    toast.success("Password changed. Other devices were signed out.");
+  }, "Could not change the password");
+
+  const deleteAccount = run("delete", async () => {
+    await api.delete("/api/auth/account", { data: { password: deletePassword } });
+    logout();
+  }, "Could not delete the account");
+
+  const update = (key) => (value) => setPasswords((current) => ({ ...current, [key]: value }));
+
   return (
     <MainLayout>
-      <div className="mx-auto max-w-3xl">
+      <PageHeader title="Settings" subtitle="Manage your profile, password and account." />
 
-        <p className="text-sm font-bold uppercase tracking-[0.22em] text-violet-400">
-          Account
-        </p>
+      <div className="space-y-5">
+        <Section title="Profile" description={`Signed in as ${email}`}>
+          <form onSubmit={saveProfile} className="space-y-4">
+            {profileFields.map(([key, label, limit]) => (
+              <label key={key} className="block">
+                <span className="mb-1.5 block text-sm font-medium text-slate-300">{label}</span>
+                <input value={form[key]} maxLength={limit} onChange={(event) => setForm((current) => ({ ...current, [key]: event.target.value }))} className="field" />
+              </label>
+            ))}
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-300">Bio</span>
+              <textarea rows={4} maxLength={500} value={form.bio} onChange={(event) => setForm((current) => ({ ...current, bio: event.target.value }))} className="field resize-none" />
+            </label>
+            <button type="submit" disabled={busy === "profile"} className="btn btn-primary">
+              {busy === "profile" ? "Saving..." : "Save changes"}
+            </button>
+          </form>
+        </Section>
 
-        <h1 className="mt-2 text-4xl font-black text-white">
-          Profile Settings
-        </h1>
+        <Section title="Password" description="Changing it signs you out on every other device.">
+          <form onSubmit={changePassword} className="space-y-4">
+            <PasswordInput label="Current password" autoComplete="current-password" value={passwords.currentPassword} onChange={update("currentPassword")} />
+            <PasswordInput label="New password" autoComplete="new-password" value={passwords.newPassword} onChange={update("newPassword")} showRules />
+            <button type="submit" disabled={busy === "password" || !isStrongPassword(passwords.newPassword)} className="btn btn-primary">
+              {busy === "password" ? "Updating..." : "Update password"}
+            </button>
+          </form>
+        </Section>
 
-        <p className="mt-3 text-slate-400">
-          Manage your CodeMind profile.
-        </p>
-
-        <form
-          onSubmit={update}
-          className="mt-8 rounded-3xl border border-white/10 bg-[#111631]/80 p-6 shadow-2xl shadow-black/20"
-        >
-
-          {/* NAME */}
-          <label className="mb-5 block">
-
-            <span className="mb-2 block text-sm font-bold text-slate-200">
-              Name
-            </span>
-
-            <input
-              type="text"
-              value={form.name}
-              onChange={(event) =>
-                setForm(
-                  (value) => ({
-                    ...value,
-                    name:
-                      event.target
-                        .value,
-                  })
-                )
-              }
-              className="h-12 w-full rounded-xl border border-white/10 bg-[#0b0e20] px-4 text-slate-100 outline-none focus:border-violet-500/60"
-            />
-
-          </label>
-
-          {/* ROLE */}
-          <label className="mb-5 block">
-
-            <span className="mb-2 block text-sm font-bold text-slate-200">
-              Role
-            </span>
-
-            <input
-              type="text"
-              value={form.role}
-              onChange={(event) =>
-                setForm(
-                  (value) => ({
-                    ...value,
-                    role:
-                      event.target
-                        .value,
-                  })
-                )
-              }
-              className="h-12 w-full rounded-xl border border-white/10 bg-[#0b0e20] px-4 text-slate-100 outline-none focus:border-violet-500/60"
-            />
-
-          </label>
-
-          {/* BIO */}
-          <label className="block">
-
-            <span className="mb-2 block text-sm font-bold text-slate-200">
-              Bio
-            </span>
-
-            <textarea
-              rows={5}
-              value={form.bio}
-              onChange={(event) =>
-                setForm(
-                  (value) => ({
-                    ...value,
-                    bio:
-                      event.target
-                        .value,
-                  })
-                )
-              }
-              className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 text-slate-100 outline-none focus:border-violet-500/60"
-            />
-
-          </label>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="brand-gradient mt-6 rounded-xl px-5 py-3 font-bold text-white disabled:opacity-60"
-          >
-            {loading
-              ? "Saving..."
-              : "Save Changes"}
-          </button>
-
-        </form>
-
+        <Section title="Delete account" description="Permanently removes your account, reports and shared links. This cannot be undone.">
+          <form onSubmit={deleteAccount} className="space-y-4">
+            <PasswordInput label="Confirm with your password" autoComplete="current-password" value={deletePassword} onChange={setDeletePassword} />
+            <button type="submit" disabled={busy === "delete" || !deletePassword} className="btn btn-danger">
+              {busy === "delete" ? "Deleting..." : "Delete my account"}
+            </button>
+          </form>
+        </Section>
       </div>
     </MainLayout>
   );

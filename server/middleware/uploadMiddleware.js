@@ -11,7 +11,7 @@ const upload = multer({
     const allowedExtensions = /\.(js|jsx|ts|tsx|py|java|cpp|c|go|rs|php|txt)$/i;
 
     if (!allowedExtensions.test(file.originalname)) {
-      return cb(new Error("Unsupported file type"));
+      return cb(Object.assign(new Error("Unsupported file type"), { status: 400 }));
     }
 
     cb(null, true);

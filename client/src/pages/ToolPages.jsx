@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import Editor from "@monaco-editor/react";
 import toast from "react-hot-toast";
-import { Bug, Download, Gauge, Play, Terminal, Send, WandSparkles } from "lucide-react";
+import { Bug, Gauge, Play, Terminal, Send, WandSparkles } from "lucide-react";
 
 import api from "../api/api";
 import MainLayout from "../layouts/MainLayout";
 import ReviewOutput from "../components/ReviewOutput";
+import { autoSelectLanguage, detectOnEditorPaste } from "../utils/announceLanguage";
+import { detectLanguage, languageNames } from "../utils/detectLanguage";
+import PageHeader from "../components/ui/PageHeader";
+import BigOChart from "../components/charts/BigOChart";
 
 const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
 
@@ -16,6 +20,32 @@ const samples = {
   editor: `// Welcome to CodeMind editor\nconst greet = (name) => \`Hello, \${name}!\`;\nconsole.log(greet("world"));`,
 };
 
+// Only languages the code runner supports, each with a program that runs as is.
+const starters = {
+  JavaScript: 'console.log("Hello CodeMind");',
+  Python: 'print("Hello CodeMind")',
+  Java: 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("Hello CodeMind");\n  }\n}',
+  "C++": '#include <iostream>\n\nint main() {\n  std::cout << "Hello CodeMind";\n}',
+  C: '#include <stdio.h>\n\nint main() {\n  printf("Hello CodeMind");\n}',
+  Go: 'package main\n\nimport "fmt"\n\nfunc main() {\n  fmt.Println("Hello CodeMind")\n}',
+  Rust: 'fn main() {\n  println!("Hello CodeMind");\n}',
+  PHP: '<?php\necho "Hello CodeMind";',
+};
+
+const runnable = Object.keys(starters).map((name) => [name, name.toLowerCase().replace("c++", "cpp")]);
+
+// For the textareas: pick the language when code is pasted in. These pickers use display names.
+const detectOnPaste = (event, language, setLanguage) => {
+  if (event.nativeEvent.inputType !== "insertFromPaste") return;
+  autoSelectLanguage(event.target.value, normalizeLanguage(language), (id) => setLanguage(languageNames[id]));
+};
+
+const refactorGoals = {
+  "Clean naming": "Use clear, consistent names.",
+  Modularize: "Split the code into small functions.",
+  "Remove redundancy": "Remove duplicated and dead code.",
+};
+
 const normalizeLanguage = (language) => language.toLowerCase().replace("c++", "cpp");
 
 const extractFirstCodeBlock = (markdown = "") => {
@@ -23,26 +53,14 @@ const extractFirstCodeBlock = (markdown = "") => {
   return match?.[1]?.trim() || "";
 };
 
-function PageTitle({ eyebrow, title, subtitle, action, icon: Icon, onAction, loading }) {
+function PageTitle({ title, subtitle, action, icon: Icon, onAction, loading }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <p className="text-sm font-bold uppercase tracking-[0.22em] text-indigo-400">{eyebrow}</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight text-white">{title}</h1>
-        <p className="mt-2 text-lg text-slate-400">{subtitle}</p>
-      </div>
-      {action && (
-        <button
-          type="button"
-          onClick={onAction}
-          disabled={loading}
-          className="brand-gradient inline-flex items-center justify-center gap-3 rounded-xl px-5 py-3 font-bold text-white shadow-lg shadow-violet-950/30 disabled:opacity-60"
-        >
-          <Icon size={18} />
-          {loading ? "Working..." : action}
-        </button>
-      )}
-    </div>
+    <PageHeader title={title} subtitle={subtitle}>
+      <button type="button" onClick={onAction} disabled={loading} className="btn btn-primary">
+        <Icon size={16} />
+        {loading ? "Working..." : action}
+      </button>
+    </PageHeader>
   );
 }
 
@@ -65,7 +83,7 @@ function LanguageSelect({ value, onChange }) {
 
 function ToolCard({ children }) {
   return (
-    <section className="rounded-3xl border border-white/10 bg-[#111631]/80 p-6 shadow-2xl shadow-black/20">
+    <section className="panel p-5">
       {children}
     </section>
   );
@@ -124,7 +142,7 @@ function ErrorSolver() {
 
   return (
     <MainLayout>
-      <PageTitle eyebrow="Module 02" title="AI Error Solver" subtitle="Cause, fix, corrected code and prevention tips." action="Solve error" icon={Bug} onAction={solve} loading={loading} />
+      <PageTitle title="AI Error Solver" subtitle="Cause, fix, corrected code and prevention tips." action="Solve error" icon={Bug} onAction={solve} loading={loading} />
       <div className="grid gap-7 xl:grid-cols-[0.95fr_1.05fr]">
         <ToolCard>
           <LanguageSelect value={language} onChange={setLanguage} />
@@ -138,7 +156,7 @@ function ErrorSolver() {
           </label>
           <label className="mt-6 block">
             <span className="mb-2 block text-sm font-bold text-slate-200">Source code</span>
-            <textarea rows={8} value={code} onChange={(event) => setCode(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
+            <textarea rows={8} value={code} onChange={(event) => { setCode(event.target.value); detectOnPaste(event, language, setLanguage); }} className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
           </label>
         </ToolCard>
         <OutputPanel emptyIcon={Bug} emptyTitle="Submit an error to see the diagnosis here." emptyText="CodeMind will explain the root cause, patch the code, and add prevention tips." loading={loading} output={output} />
@@ -153,7 +171,13 @@ function Refactor() {
   const [afterCode, setAfterCode] = useState("");
   const [output, setOutput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [score, setScore] = useState(94);
+  const [score, setScore] = useState(null);
+  const [goals, setGoals] = useState(Object.keys(refactorGoals));
+
+  const toggleGoal = (goal) =>
+    setGoals((current) =>
+      current.includes(goal) ? current.filter((item) => item !== goal) : [...current, goal]
+    );
 
   const refactor = async () => {
     try {
@@ -161,10 +185,10 @@ function Refactor() {
       const { data } = await api.post("/api/review/refactor", {
         language: normalizeLanguage(language),
         code: beforeCode,
-        problemStatement: "Clean naming, modularize code, reduce redundancy, and improve readability.",
+        problemStatement: ["Improve readability.", ...goals.map((goal) => refactorGoals[goal])].join(" "),
       });
       setOutput(data.review);
-      setScore(data.report?.qualityScore || 94);
+      setScore(data.report?.qualityScore ?? null);
       setAfterCode(data.report?.refactoredCode || extractFirstCodeBlock(data.review) || "// Refactored code will appear here.");
       toast.success("Refactor generated");
     } catch (error) {
@@ -176,26 +200,31 @@ function Refactor() {
 
   return (
     <MainLayout>
-      <PageTitle eyebrow="Module 03" title="AI Refactoring Engine" subtitle="Clean code conversion, better naming, modularization." action="Refactor now" icon={WandSparkles} onAction={refactor} loading={loading} />
+      <PageTitle title="AI Refactoring Engine" subtitle="Clean code conversion, better naming, modularization." action="Refactor now" icon={WandSparkles} onAction={refactor} loading={loading} />
       <ToolCard>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[220px_repeat(3,1fr)]">
           <LanguageSelect value={language} onChange={setLanguage} />
-          {["Clean naming", "Modularize", "Remove redundancy"].map((item) => (
-            <div key={item} className="flex h-20 items-center justify-between rounded-2xl border border-white/10 bg-[#0b0e20] px-4 text-slate-100">
-              {item}
-              <span className="h-7 w-12 rounded-full bg-indigo-500 p-1"><span className="block h-5 w-5 translate-x-5 rounded-full bg-[#0b0e20]" /></span>
-            </div>
-          ))}
+          {Object.keys(refactorGoals).map((goal) => {
+            const on = goals.includes(goal);
+            return (
+              <button key={goal} type="button" role="switch" aria-checked={on} onClick={() => toggleGoal(goal)} className="flex h-20 items-center justify-between rounded-2xl border border-white/10 bg-[#0b0e20] px-4 text-slate-100">
+                {goal}
+                <span className={`h-7 w-12 shrink-0 rounded-full p-1 ${on ? "bg-indigo-500" : "bg-white/15"}`}>
+                  <span className={`block h-5 w-5 rounded-full bg-[#0b0e20] transition ${on ? "translate-x-5" : ""}`} />
+                </span>
+              </button>
+            );
+          })}
         </div>
       </ToolCard>
       <div className="mt-7 grid items-center gap-6 xl:grid-cols-[1fr_auto_1fr]">
         <div>
-          <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-slate-400">Before</p><span className="rounded-full bg-rose-500/20 px-3 py-1 text-xs font-bold text-rose-300">Score 54</span></div>
-          <textarea value={beforeCode} onChange={(event) => setBeforeCode(event.target.value)} rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
+          <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-slate-400">Before</p></div>
+          <textarea value={beforeCode} onChange={(event) => { setBeforeCode(event.target.value); detectOnPaste(event, language, setLanguage); }} rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
         </div>
         <button type="button" onClick={refactor} disabled={loading} className="brand-gradient mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white shadow-xl shadow-violet-950/40 disabled:opacity-60"><Send size={24} className="rotate-90 xl:rotate-0" /></button>
         <div>
-          <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-indigo-400">After</p><span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">Score {score}</span></div>
+          <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-indigo-400">After</p>{score !== null && <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">Quality score {score}</span>}</div>
           <textarea value={afterCode || "// Click Refactor now to generate cleaner code."} readOnly rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none" />
         </div>
       </div>
@@ -230,21 +259,21 @@ function Complexity() {
 
   return (
     <MainLayout>
-      <PageTitle eyebrow="Module 04" title="Complexity Analyzer" subtitle="Time / space complexity, inefficient loops, recursion tips." action="Analyze" icon={Gauge} onAction={analyze} loading={loading} />
+      <PageTitle title="Complexity Analyzer" subtitle="Time / space complexity, inefficient loops, recursion tips." action="Analyze" icon={Gauge} onAction={analyze} loading={loading} />
       <div className="grid gap-7 xl:grid-cols-[1fr_0.95fr]">
         <ToolCard>
           <LanguageSelect value={language} onChange={setLanguage} />
-          <textarea value={code} onChange={(event) => setCode(event.target.value)} rows={18} className="mt-6 w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
+          <textarea value={code} onChange={(event) => { setCode(event.target.value); detectOnPaste(event, language, setLanguage); }} rows={18} className="mt-6 w-full resize-none rounded-2xl border border-white/10 bg-[#0b0e20] p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
         </ToolCard>
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-5">
             {[["Time", report?.complexity?.time || "Run analyzer", "text-amber-300"], ["Space", report?.complexity?.space || "Run analyzer", "text-emerald-300"]].map(([title, value, color]) => (
-              <ToolCard key={title}><p className="uppercase tracking-widest text-slate-400">{title}</p><div className="mt-10 h-1 w-12 bg-violet-400" /><p className={`mt-6 font-semibold ${color}`}>{value}</p></ToolCard>
+              <ToolCard key={title}><p className="text-xs font-medium text-slate-400">{title} complexity</p><p className={`mt-3 font-semibold ${color}`}>{value}</p></ToolCard>
             ))}
           </div>
           <ToolCard>
             <h2 className="flex items-center gap-3 text-xl font-bold text-white"><Gauge size={22} className="text-indigo-400" />Growth chart</h2>
-            <div className="mt-6 h-44 rounded-2xl bg-[#0b0e20] p-5"><svg viewBox="0 0 420 150" className="h-full w-full"><path d="M20 120 C150 110 240 70 390 22" fill="none" stroke="#f43f5e" strokeWidth="4" /><path d="M20 120 L390 30" fill="none" stroke="#f8b400" strokeWidth="3" /><path d="M20 120 C160 122 260 110 390 98" fill="none" stroke="#10b981" strokeWidth="3" /></svg></div>
+            <div className="mt-6 rounded-2xl bg-[#0b0e20] p-5"><BigOChart time={report?.complexity?.time} /></div>
           </ToolCard>
           <ToolCard>{loading ? <p className="text-slate-400">Analyzing...</p> : output ? <ReviewOutput review={output} /> : <p className="text-slate-400">Run analysis to see inefficient loops and recursion tips.</p>}</ToolCard>
         </div>
@@ -262,7 +291,7 @@ function CodeEditor() {
     useState("vs-dark");
 
   const [code, setCode] =
-    useState(`console.log("Hello CodeMind");`);
+    useState(starters.JavaScript);
 
   const [output, setOutput] =
     useState("");
@@ -276,7 +305,25 @@ function CodeEditor() {
     [code]
   );
 
+  const changeLanguage = (next) => {
+    const starterFor = (value) => starters[runnable.find(([, id]) => id === value)[0]];
+    // Swap in the new starter, but never overwrite code the user has written.
+    if (!code.trim() || code === starterFor(language)) setCode(starterFor(next));
+    setLanguage(next);
+  };
+
+  const runnableIds = runnable.map(([, id]) => id);
+
+  const handleMount = detectOnEditorPaste(setLanguage, runnableIds);
+
   const runCode = async () => {
+    if (detectLanguage(code) === "typescript") {
+      toast.error("TypeScript can't be run here");
+      return;
+    }
+
+    // Typed code can differ from the picker too, so check before running.
+    const target = autoSelectLanguage(code, language, setLanguage, runnableIds);
 
     try {
 
@@ -288,7 +335,7 @@ function CodeEditor() {
         await api.post(
           "/api/editor/run",
           {
-            language,
+            language: target,
             code,
           }
         );
@@ -328,39 +375,12 @@ function CodeEditor() {
 
       {/* HEADER */}
 
-      <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-
-        <div>
-
-          <p className="text-sm font-bold uppercase tracking-[0.22em] text-violet-400">
-            Workspace
-          </p>
-
-          <h1 className="mt-2 text-4xl font-black text-white">
-            AI Code Editor
-          </h1>
-
-          <p className="mt-3 text-lg text-slate-400">
-            Write, edit and execute code in real-time.
-          </p>
-
-        </div>
-
-        <button
-          onClick={runCode}
-          disabled={loading}
-          className="brand-gradient inline-flex items-center gap-3 rounded-2xl px-6 py-3 font-bold text-white disabled:opacity-60"
-        >
-
-          <Play size={18} />
-
-          {loading
-            ? "Running..."
-            : "Run Code"}
-
+      <PageHeader title="Code Editor" subtitle="Write and run code in the browser.">
+        <button type="button" onClick={runCode} disabled={loading} className="btn btn-primary">
+          <Play size={16} />
+          {loading ? "Running..." : "Run code"}
         </button>
-
-      </div>
+      </PageHeader>
 
       {/* MAIN GRID */}
 
@@ -368,7 +388,7 @@ function CodeEditor() {
 
         {/* LEFT PANEL */}
 
-        <div className="rounded-3xl border border-white/10 bg-[#111631]/80 p-6 shadow-2xl shadow-black/20">
+        <div className="panel p-5">
 
           {/* TOP BAR */}
 
@@ -376,28 +396,14 @@ function CodeEditor() {
 
             <select
               value={language}
-              onChange={(e) =>
-                setLanguage(
-                  normalizeLanguage(
-                    e.target.value
-                  )
-                )
-              }
+              onChange={(e) => changeLanguage(e.target.value)}
+              aria-label="Language"
               className="h-11 rounded-xl border border-white/10 bg-[#0b0e20] px-4 text-white outline-none"
             >
 
-              {languages.map(
-                (lang) => (
-                  <option
-                    key={lang}
-                    value={normalizeLanguage(
-                      lang
-                    )}
-                  >
-                    {lang}
-                  </option>
-                )
-              )}
+              {runnable.map(([name, id]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
 
             </select>
 
@@ -421,7 +427,7 @@ function CodeEditor() {
               </button>
 
               <span className="rounded-xl bg-[#0b0e20] px-4 py-2 text-slate-400">
-                {lineCount} lines
+                {lineCount} {lineCount === 1 ? "line" : "lines"}
               </span>
 
             </div>
@@ -434,6 +440,7 @@ function CodeEditor() {
 
             <Editor
               height="100%"
+              onMount={handleMount}
               language={language}
               theme={theme}
               value={code}
@@ -467,7 +474,7 @@ function CodeEditor() {
 
         {/* RIGHT PANEL */}
 
-        <div className="rounded-3xl border border-white/10 bg-[#111631]/80 p-6 shadow-2xl shadow-black/20">
+        <div className="panel p-5">
 
           <div className="mb-5 flex items-center gap-3 border-b border-white/10 pb-4">
 
@@ -491,7 +498,7 @@ function CodeEditor() {
 
             ) : (
 
-              <pre className="whitespace-pre-wrap">
+              <pre data-testid="console-output" className="whitespace-pre-wrap">
                 {output ||
                   "Run code to see output"}
               </pre>

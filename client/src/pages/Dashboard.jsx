@@ -1,100 +1,119 @@
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  ArrowUpRight,
-  Bug,
-  Code2,
-  Gauge,
-  LayoutGrid,
-  MessageSquare,
-  Sparkles,
-  WandSparkles,
-} from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, Bug, Code2, Gauge, LayoutGrid, MessageSquare, Plus, WandSparkles } from "lucide-react";
 
+import api from "../api/api";
+import BarList from "../components/charts/BarList";
+import ScoreTrend from "../components/charts/ScoreTrend";
+import { AuthContext } from "../context/auth-context";
 import MainLayout from "../layouts/MainLayout";
-
-const stats = [
-  ["Reviews this month", "128", "+24%"],
-  ["Avg quality score", "87", "+6"],
-  ["Errors solved", "342", "+18%"],
-  ["Lines refactored", "12.4k", "+9%"],
-];
+import PageHeader from "../components/ui/PageHeader";
+import { modeLabels } from "../utils/report";
 
 const tools = [
-  ["/reviewer", "AI Code Review", "Score, suggestions, security and best practices.", Code2, "bg-violet-500"],
-  ["/error-solver", "Error Solver", "Explain stack traces and ship the fix.", Bug, "bg-orange-500"],
-  ["/refactor", "Refactor", "Cleaner names, less redundancy, modular code.", WandSparkles, "bg-indigo-500"],
-  ["/complexity", "Complexity", "Time and space analysis with growth hints.", Gauge, "bg-cyan-500"],
-  ["/chat", "AI Chat", "Debugging, DSA, architecture and interviews.", MessageSquare, "bg-violet-500"],
-  ["/history", "Saved Reports", "Search, compare, download and delete runs.", LayoutGrid, "bg-rose-500"],
+  ["/reviewer", "AI Code Review", "Score, suggestions, security and best practices.", Code2],
+  ["/error-solver", "Error Solver", "Explain stack traces and ship the fix.", Bug],
+  ["/refactor", "Refactor", "Cleaner names, less redundancy, modular code.", WandSparkles],
+  ["/translate", "Translator", "Convert code from one language to another.", ArrowLeftRight],
+  ["/complexity", "Complexity", "Time and space analysis with growth hints.", Gauge],
+  ["/chat", "AI Chat", "Debugging, DSA, architecture and interviews.", MessageSquare],
+  ["/history", "Saved Reports", "Search, compare, share and download runs.", LayoutGrid],
 ];
 
+const card = "panel p-5";
+
 function Dashboard() {
+  const { user } = useContext(AuthContext);
+  const [stats, setStats] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    api
+      .get("/api/review/stats")
+      .then(({ data }) => setStats(data.stats))
+      .catch(() => setFailed(true));
+  }, []);
+
+  const tiles = [
+    ["Total reports", stats?.total],
+    ["Last 7 days", stats?.thisWeek],
+    ["Avg quality score", stats?.averageScore],
+    ["Security risks found", stats?.securityRisks],
+  ];
+
   return (
     <MainLayout>
-      <section className="mb-10">
-        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-400/10 px-4 py-2 text-sm font-semibold text-indigo-300">
-          <Sparkles size={16} />
-          Welcome back
-        </div>
+      <section className="mb-8">
+        <PageHeader
+          title={`Welcome back${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
+          subtitle="Your code quality at a glance."
+        >
+          <Link to="/reviewer" className="btn btn-primary">
+            <Plus size={16} />
+            New review
+          </Link>
+        </PageHeader>
 
-        <h1 className="mt-6 text-5xl font-black tracking-tight text-white">
-          Your engineering cockpit.
-        </h1>
-        <p className="mt-3 text-xl text-slate-400">
-          Review, debug and refactor - all in one workspace.
-        </p>
+        {failed && <p className="mt-6 text-rose-300">Could not load your statistics. Refresh to try again.</p>}
 
-        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {stats.map(([label, value, change], index) => (
-            <motion.article
-              key={label}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className="rounded-3xl border border-white/10 bg-[#111631]/80 p-4 sm:p-6 shadow-2xl shadow-black/20"
-            >
-              <p className="min-h-10 text-xs sm:text-sm uppercase tracking-widest text-slate-400">
-                {label}
-              </p>
-              <div className="mt-4 flex flex-wrap items-end justify-between gap-1">
-                <p className="text-2xl sm:text-4xl font-black text-white">{value}</p>
-                <span className="flex items-center gap-0.5 text-xs sm:text-sm font-bold text-emerald-300">
-                  <ArrowUpRight size={14} className="shrink-0" />
-                  {change}
-                </span>
-              </div>
-            </motion.article>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {tiles.map(([label, value]) => (
+            <article key={label} className={card}>
+              <p className="text-xs font-medium text-slate-400">{label}</p>
+              <p data-testid={`stat-${label}`} className="mt-2 text-3xl font-bold text-white">{value ?? "–"}</p>
+            </article>
           ))}
         </div>
+
+        {stats?.total > 0 && (
+          <div className="mt-3 grid gap-3 xl:grid-cols-2">
+            <article className={card}>
+              <h2 className="mb-3 text-sm font-semibold text-white">Quality score trend</h2>
+              {stats.scoreTrend.length ? (
+                <ScoreTrend points={stats.scoreTrend} />
+              ) : (
+                <p className="text-slate-400">No scored reports yet.</p>
+              )}
+            </article>
+            <article className={card}>
+              <h2 className="mb-4 text-sm font-semibold text-white">Reports by language</h2>
+              <BarList items={stats.byLanguage} />
+            </article>
+            <article className={card}>
+              <h2 className="mb-4 text-sm font-semibold text-white">Reports by tool</h2>
+              <BarList items={stats.byMode} labels={modeLabels} />
+            </article>
+            <article className={card}>
+              <h2 className="mb-3 text-sm font-semibold text-white">Recent reports</h2>
+              <ul className="divide-y divide-white/10">
+                {stats.recent.map((item) => (
+                  <li key={item.id}>
+                    <Link to={`/report/${item.id}`} className="flex justify-between gap-3 py-2.5 text-sm text-slate-300 hover:text-white">
+                      <span>{modeLabels[item.mode] || item.mode} · {item.language}</span>
+                      <span className="font-bold">{item.score ?? "–"}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        )}
       </section>
 
       <section>
-        <h2 className="text-2xl font-black text-white">Jump into a tool</h2>
-        <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {tools.map(([path, title, description, Icon, color], index) => (
-            <motion.div
-              key={path}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
-            >
-              <Link
-                to={path}
-                className="group block min-h-52 rounded-3xl border border-white/10 bg-[#111631]/75 p-6 shadow-2xl shadow-black/20 transition hover:-translate-y-1 hover:border-indigo-400/40"
-              >
-                <div className="flex items-start justify-between">
-                  <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${color} text-white`}>
-                    <Icon size={25} />
-                  </span>
-                  <ArrowUpRight className="text-slate-500 transition group-hover:text-white" />
-                </div>
-                <h3 className="mt-7 text-xl font-black text-white">{title}</h3>
-                <p className="mt-3 max-w-xs text-lg leading-7 text-slate-400">
-                  {description}
-                </p>
-              </Link>
-            </motion.div>
+        <h2 className="text-base font-semibold text-white">Tools</h2>
+        <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {tools.map(([path, title, description, Icon]) => (
+            <Link key={path} to={path} className="panel group flex gap-4 p-4 transition hover:border-violet-400/40">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+                <Icon size={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-white">{title}</h3>
+                <p className="mt-1 text-sm leading-5 text-slate-400">{description}</p>
+              </div>
+              <ArrowUpRight size={16} className="text-slate-600 transition group-hover:text-white" />
+            </Link>
           ))}
         </div>
       </section>
