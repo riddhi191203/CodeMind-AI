@@ -1,21 +1,31 @@
-function CodeBlock({ code, minHeight = "min-h-[300px]" }) {
-  const lines = code.trimEnd().split("\n");
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import toast from "react-hot-toast";
+
+// The frame around a block of code: its language, and a button that copies it.
+function CodeBlock({ language, code, children }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy");
+    }
+  };
 
   return (
-    <div className={`overflow-hidden rounded-2xl border border-white/10 bg-[#0d1022] ${minHeight}`}>
-      <div className="border-b border-white/10 bg-white/[0.04] px-4 py-2 text-xs text-slate-500">
-        source.js
+    <div className="my-3 overflow-hidden rounded-lg border border-line bg-canvas">
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-surface py-0.5 pl-3 pr-1">
+        <span className="font-mono text-xs text-subtle">{language || "text"}</span>
+        <button type="button" onClick={copy} aria-label="Copy code" className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-muted hover:bg-raised hover:text-fg">
+          {copied ? <Check size={13} /> : <Copy size={13} />}
+          {copied ? "Copied" : "Copy"}
+        </button>
       </div>
-      <pre className="w-full overflow-x-auto p-0 text-[13px] leading-6">
-        {lines.map((line, index) => (
-          <div key={`${line}-${index}`} className="grid grid-cols-[58px_1fr]">
-            <span className="select-none border-r border-white/10 bg-white/[0.025] px-4 text-right text-slate-500">
-              {index + 1}
-            </span>
-            <code className="px-4 font-mono text-slate-100">{line || " "}</code>
-          </div>
-        ))}
-      </pre>
+      {children}
     </div>
   );
 }

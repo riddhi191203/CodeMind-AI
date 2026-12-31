@@ -34,8 +34,8 @@ ReactDOM.createRoot(
           duration: 3000,
 
           style: {
-            background: "#161a33",
-            color: "#f1f5f9",
+            background: "var(--color-raised)",
+            color: "var(--color-fg)",
             border: "1px solid rgba(255,255,255,0.12)",
             borderRadius: "12px",
             fontSize: "14px",
@@ -44,20 +44,20 @@ ReactDOM.createRoot(
           success: {
             iconTheme: {
               primary:
-                "#34d399",
+                "var(--color-success)",
 
               secondary:
-                "#161a33",
+                "var(--color-raised)",
             },
           },
 
           error: {
             iconTheme: {
               primary:
-                "#ef4444",
+                "var(--color-danger)",
 
               secondary:
-                "#ffffff",
+                "var(--color-canvas)",
             },
           },
         }}

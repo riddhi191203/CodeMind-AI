@@ -349,7 +349,7 @@ function Reviewer() {
 
           <div
             id="pdf-content"
-            className="min-h-[460px] flex-1 overflow-auto bg-[#0d0f14] p-5"
+            className="min-h-[460px] flex-1 overflow-auto bg-canvas p-5"
           >
             {loading ? (
               <div className="flex h-full flex-col items-center justify-center py-24 text-center">

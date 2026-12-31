@@ -12,7 +12,7 @@ export const suggestedCode = (report) =>
   report?.refactoredCode || report?.correctedCode || "";
 
 export const scoreTone = (score) => {
-  if (score >= 80) return { label: "Good", color: "#34d399" };
-  if (score >= 50) return { label: "Needs work", color: "#fbbf24" };
-  return { label: "Poor", color: "#fb7185" };
+  if (score >= 80) return { label: "Good", color: "var(--color-success)" };
+  if (score >= 50) return { label: "Needs work", color: "var(--color-warning)" };
+  return { label: "Poor", color: "var(--color-danger)" };
 };

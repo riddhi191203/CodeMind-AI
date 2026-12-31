@@ -4,6 +4,9 @@ import { Braces, Code2, Copy, Plus, SquareTerminal, Trash2 } from "lucide-react"
 import toast from "react-hot-toast";
 
 import PageHeader from "../components/ui/PageHeader";
+import ConfirmButton from "../components/ui/ConfirmButton";
+import EmptyState from "../components/ui/EmptyState";
+import Skeleton from "../components/ui/Skeleton";
 import MainLayout from "../layouts/MainLayout";
 import { deleteSnippet, getSnippet, listSnippets } from "../services/workspace.api";
 import { languageNames } from "../utils/detectLanguage";
@@ -15,7 +18,6 @@ function Snippets() {
   const [snippets, setSnippets] = useState(null);
   const [limit, setLimit] = useState(0);
   const [query, setQuery] = useState("");
-  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     listSnippets()
@@ -67,13 +69,9 @@ function Snippets() {
       </PageHeader>
 
       {!snippets ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-white/[0.06]" />
+        <Skeleton />
       ) : snippets.length === 0 ? (
-        <div className="panel p-12 text-center">
-          <Braces size={36} className="mx-auto text-slate-600" />
-          <h2 className="mt-4 text-lg font-semibold text-white">No snippets yet</h2>
-          <p className="mt-1 text-sm text-slate-400">Write code in the editor and press Save snippet.</p>
-        </div>
+        <EmptyState icon={Braces} title="No snippets yet">Write code in the editor and press Save snippet.</EmptyState>
       ) : (
         <>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" aria-label="Search snippets" className="field mb-3 max-w-md" />
@@ -99,16 +97,9 @@ function Snippets() {
                   <button type="button" onClick={() => copy(item.id)} aria-label={`Copy ${item.title}`} className="btn btn-secondary">
                     <Copy size={15} />
                   </button>
-                  <button
-                    type="button"
-                    // Deleting is permanent, so it takes a second click.
-                    onClick={() => (pendingDelete === item.id ? remove(item.id) : setPendingDelete(item.id))}
-                    onBlur={() => setPendingDelete(null)}
-                    aria-label={`Delete ${item.title}`}
-                    className="btn btn-danger"
-                  >
-                    {pendingDelete === item.id ? "Sure?" : <Trash2 size={15} />}
-                  </button>
+                  <ConfirmButton onConfirm={() => remove(item.id)} label={`Delete ${item.title}`}>
+                    <Trash2 size={15} />
+                  </ConfirmButton>
                 </div>
               </li>
             ))}

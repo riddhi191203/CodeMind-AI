@@ -122,7 +122,7 @@ function Chat() {
           </button>
         </div>
 
-        <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-auto bg-[#0d0f14] px-4 py-6 [scrollbar-gutter:stable]">
+        <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-auto bg-canvas px-4 py-6 [scrollbar-gutter:stable]">
           {messages.length === 0 && (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/15">
@@ -210,7 +210,7 @@ function Chat() {
 
         </div>
 
-        <div className="border-t border-white/10 bg-[#101218] p-4">
+        <div className="border-t border-white/10 bg-surface p-4">
           <div className="mx-auto flex max-w-4xl gap-3">
             <input
               type="text"

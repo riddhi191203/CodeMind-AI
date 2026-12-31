@@ -8,6 +8,7 @@ import ScoreTrend from "../components/charts/ScoreTrend";
 import { AuthContext } from "../context/auth-context";
 import MainLayout from "../layouts/MainLayout";
 import PageHeader from "../components/ui/PageHeader";
+import ErrorState from "../components/ui/ErrorState";
 import { modeLabels } from "../utils/report";
 
 const tools = [
@@ -54,7 +55,7 @@ function Dashboard() {
           </Link>
         </PageHeader>
 
-        {failed && <p className="mt-6 text-rose-300">Could not load your statistics. Refresh to try again.</p>}
+        {failed && <ErrorState className="mb-4">Could not load your statistics. Refresh to try again.</ErrorState>}
 
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {tiles.map(([label, value]) => (

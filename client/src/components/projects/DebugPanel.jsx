@@ -3,6 +3,7 @@ import { Bug, Copy, Download, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import TestRunner from "./TestRunner";
+import StatusBadge from "../ui/StatusBadge";
 import { writeBugTest } from "../../services/runs.api";
 import { debugProject, deleteDebugSession, getDebugSession, listDebugSessions } from "../../services/projects.api";
 
@@ -87,9 +88,7 @@ function Attempt({ attempt, number, onOpen, projectId, sessionId, github }) {
     <article aria-label={`Attempt ${number}`} className="panel p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-white">Attempt {number}</h3>
-        <span className={`rounded-full border px-2 py-0.5 text-xs ${verified ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-amber-400/40 bg-amber-500/10 text-amber-200"}`}>
-          {verified ? "Verified by a test" : "Suggested, not verified"}
-        </span>
+        <StatusBadge tone={verified ? "success" : "warning"}>{verified ? "Verified by a test" : "Suggested, not verified"}</StatusBadge>
         <span className="text-xs text-slate-500">{attempt.confidence} confidence</span>
       </div>
 

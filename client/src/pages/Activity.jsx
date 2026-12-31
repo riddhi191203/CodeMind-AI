@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { Activity as ActivityIcon, BookOpen, Braces, Bug, FileText, FlaskConical, GitPullRequest, MessageSquare } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
+import EmptyState from "../components/ui/EmptyState";
+import ErrorState from "../components/ui/ErrorState";
+import Skeleton from "../components/ui/Skeleton";
 import MainLayout from "../layouts/MainLayout";
 import { getActivity } from "../services/workspace.api";
 import { modeLabels } from "../utils/report";
@@ -32,15 +35,11 @@ function ActivityPage() {
       <PageHeader title="Activity" subtitle="Your latest work across every tool." />
 
       {failed ? (
-        <p className="text-rose-300">Could not load your activity. Refresh to try again.</p>
+        <ErrorState>Could not load your activity. Refresh to try again.</ErrorState>
       ) : !items ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-white/[0.06]" />
+        <Skeleton />
       ) : items.length === 0 ? (
-        <div className="panel p-12 text-center">
-          <ActivityIcon size={36} className="mx-auto text-slate-600" />
-          <h2 className="mt-4 text-lg font-semibold text-white">Nothing yet</h2>
-          <p className="mt-1 text-sm text-slate-400">Reports, snippets and project work will show here.</p>
-        </div>
+        <EmptyState icon={ActivityIcon} title="Nothing yet">Reports, snippets and project work will show here.</EmptyState>
       ) : (
         <ul className="panel divide-y divide-white/10">
           {items.map((item) => {

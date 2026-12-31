@@ -29,8 +29,8 @@ const headingClass = "text-2xl font-bold tracking-tight sm:text-3xl";
 
 function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#070918] text-white">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070918]/85 backdrop-blur">
+    <div className="min-h-screen bg-canvas text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-canvas/85 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <Brand />
           <nav className="hidden gap-8 text-sm text-slate-400 md:flex">
@@ -47,7 +47,7 @@ function LandingPage() {
 
       <main>
         <section className="code-grid border-b border-white/10">
-          <div className="bg-[radial-gradient(ellipse_at_top,rgba(109,94,240,0.28),transparent_65%)] px-5 py-16 text-center sm:py-20">
+          <div className="bg-[radial-gradient(ellipse_at_top,rgba(47,111,228,0.18),transparent_65%)] px-5 py-16 text-center sm:py-20">
             <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl sm:leading-[1.08]">
               Code review that <span className="block text-violet-300">shows you the fix</span>
             </h1>
@@ -105,7 +105,7 @@ function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 pb-16">
-          <div className="panel flex flex-col items-center gap-5 bg-[linear-gradient(135deg,#201a52,#0e1126_70%)] px-6 py-12 text-center">
+          <div className="panel flex flex-col items-center gap-5 px-6 py-12 text-center">
             <h2 className={headingClass}>Review your first file</h2>
             <p className="text-sm text-slate-400">Create a free account and paste in some code.</p>
             <Link to="/register" className="btn btn-primary px-6">

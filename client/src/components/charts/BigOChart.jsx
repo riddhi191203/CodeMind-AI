@@ -45,13 +45,13 @@ function BigOChart({ time }) {
           const last = Math.min(fn(SIZE), LIMIT);
           return (
             <g key={name}>
-              <polyline fill="none" points={path(fn)} stroke={active ? "#9085e9" : "rgba(148,163,184,0.35)"} strokeWidth={active ? 4 : 1.5} />
+              <polyline fill="none" points={path(fn)} stroke={active ? "var(--color-accent)" : "rgba(148,163,184,0.35)"} strokeWidth={active ? 4 : 1.5} />
               <text
                 x="348"
                 // Flat curves would collide at the baseline, so stack their labels.
                 y={index < 3 ? 142 - index * 14 : 144 - (last / LIMIT) * 130 + (index - 4) * 12}
                 fontSize="11"
-                fill={active ? "#ffffff" : "#94a3b8"}
+                fill={active ? "var(--color-fg)" : "var(--color-muted)"}
                 fontWeight={active ? 700 : 400}
               >
                 {name}

@@ -35,7 +35,7 @@ function ReviewOutput({ review }) {
     <button
       type="button"
       onClick={copyReview}
-      className="absolute right-0 top-0 z-10 flex items-center gap-2 rounded-xl border border-white/10 bg-[#0f172a] px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-[#162033]"
+      className="absolute right-0 top-0 z-10 flex items-center gap-2 rounded-xl border border-white/10 bg-raised px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-line"
     >
       {copied ? (
         <>

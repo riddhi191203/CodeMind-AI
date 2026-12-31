@@ -185,7 +185,7 @@ function History() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: (index % PAGE_SIZE) * 0.03 }}
-                className={`overflow-hidden rounded-2xl border bg-[#0e1126] ${
+                className={`overflow-hidden rounded-2xl border bg-surface ${
                   isSelected ? "border-indigo-400" : "border-white/10"
                 }`}
               >
@@ -243,7 +243,7 @@ function History() {
                     Open report
                     {typeof review.report?.qualityScore === "number" && ` · score ${review.report.qualityScore}`}
                   </Link>
-                  <pre className="mt-4 max-h-40 overflow-auto rounded-2xl border border-white/10 bg-[#0b0e20] p-4 text-xs leading-6 text-slate-300">
+                  <pre className="mt-4 max-h-40 overflow-auto rounded-2xl border border-white/10 bg-canvas p-4 text-xs leading-6 text-slate-300">
                     {review.code}
                   </pre>
                 </div>

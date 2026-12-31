@@ -3,7 +3,7 @@ import { Check, Circle, Eye, EyeOff } from "lucide-react";
 
 import { passwordRules } from "../../utils/password";
 
-const strengthColors = ["#fb7185", "#fb7185", "#fb7185", "#fbbf24", "#fbbf24", "#34d399"];
+const strengthColors = ["var(--color-danger)", "var(--color-danger)", "var(--color-danger)", "var(--color-warning)", "var(--color-warning)", "var(--color-success)"];
 
 function PasswordInput({ label, value, onChange, showRules = false, ...props }) {
   const id = useId();

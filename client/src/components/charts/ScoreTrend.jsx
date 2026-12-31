@@ -3,7 +3,7 @@ import { useState } from "react";
 const WIDTH = 600;
 const HEIGHT = 200;
 const PAD = { top: 12, right: 12, bottom: 12, left: 32 };
-const COLOR = "#9085e9";
+const COLOR = "var(--color-accent)";
 
 function ScoreTrend({ points }) {
   const [active, setActive] = useState(null);
@@ -25,7 +25,7 @@ function ScoreTrend({ points }) {
         {[0, 50, 100].map((tick) => (
           <g key={tick}>
             <line x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} stroke="rgba(255,255,255,0.08)" />
-            <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{tick}</text>
+            <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">{tick}</text>
           </g>
         ))}
         <polyline
@@ -38,7 +38,7 @@ function ScoreTrend({ points }) {
         {points.map((point, index) => (
           <g key={index} onMouseEnter={() => setActive(index)} onMouseLeave={() => setActive(null)}>
             <circle cx={x(index)} cy={y(point.score)} r="12" fill="transparent" />
-            <circle cx={x(index)} cy={y(point.score)} r={active === index ? 6 : 4} fill={COLOR} stroke="#111631" strokeWidth="2" />
+            <circle cx={x(index)} cy={y(point.score)} r={active === index ? 6 : 4} fill={COLOR} stroke="var(--color-surface)" strokeWidth="2" />
           </g>
         ))}
       </svg>

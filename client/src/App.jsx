@@ -51,7 +51,7 @@ function App() {
         mode="wait"
       >
 
-        <Suspense fallback={<div className="min-h-screen bg-[#050716]" />}>
+        <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
         <Routes>
 
           {/* Public Routes */}

@@ -25,9 +25,6 @@ function AuthProvider({
   const [user, setUser] =
     useState(getStoredUser);
 
-  const [loading] =
-    useState(false);
-
   // Login
   const login = (
     userData,
@@ -69,7 +66,6 @@ function AuthProvider({
     <AuthContext.Provider
       value={{
         user,
-        loading,
         login,
         logout,
       }}

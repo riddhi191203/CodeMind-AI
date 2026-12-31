@@ -18,7 +18,7 @@ function ScoreCard({ report }) {
         className="grid h-20 w-20 shrink-0 place-items-center rounded-full"
         style={{ background: `conic-gradient(${color} ${report.qualityScore * 3.6}deg, rgba(255,255,255,0.08) 0deg)` }}
       >
-        <div className="grid h-16 w-16 place-items-center rounded-full bg-[#111631] text-2xl font-black text-white">
+        <div className="grid h-16 w-16 place-items-center rounded-full bg-surface text-2xl font-black text-white">
           {report.qualityScore}
         </div>
       </div>

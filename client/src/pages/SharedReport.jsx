@@ -19,11 +19,11 @@ function SharedReport() {
   }, [shareId]);
 
   return (
-    <div className="min-h-screen bg-[#050716] px-4 py-6 text-slate-100">
+    <div className="min-h-screen bg-canvas px-4 py-6 text-slate-100">
       <div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between gap-4">
           <Link to="/"><Brand /></Link>
-          <Link to="/register" className="brand-gradient rounded-xl px-4 py-2.5 text-sm font-bold text-white">
+          <Link to="/register" className="rounded-md bg-accent-fill px-4 py-2.5 text-sm font-bold text-white">
             Review your code
           </Link>
         </header>

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import CodeBlock from "./ui/CodeBlock";
 import { PrismAsyncLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 
@@ -45,21 +46,18 @@ const components = {
     const code = node.children[0];
     const language = /language-([\w+#-]+)/.exec(code?.properties?.className?.[0] || "")?.[1];
 
+    const text = (code?.children?.[0]?.value || "").replace(/\n$/, "");
+
     return (
-      <div className="my-4 overflow-hidden rounded-lg border border-white/10 bg-[#0b1120]">
-        {language && (
-          <div className="border-b border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            {language}
-          </div>
-        )}
+      <CodeBlock language={language} code={text}>
         <SyntaxHighlighter
           style={vscDarkPlus}
           language={language || "text"}
-          customStyle={{ margin: 0, padding: 16, background: "transparent", fontSize: 13, lineHeight: 1.7 }}
+          customStyle={{ margin: 0, padding: 12, background: "transparent", fontSize: 13, lineHeight: 1.6 }}
         >
-          {(code?.children?.[0]?.value || "").replace(/\n$/, "")}
+          {text}
         </SyntaxHighlighter>
-      </div>
+      </CodeBlock>
     );
   },
 };
@@ -68,7 +66,7 @@ const components = {
 // update is slow and makes the screen flicker.
 const streamingComponents = {
   ...components,
-  pre: styled("pre", "my-4 overflow-x-auto rounded-lg border border-white/10 bg-[#0b1120] p-4 text-[13px] leading-[1.7] text-slate-200 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"),
+  pre: styled("pre", "my-4 overflow-x-auto rounded-lg border border-white/10 bg-canvas p-4 text-[13px] leading-[1.7] text-slate-200 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"),
 };
 
 function Markdown({ children, streaming = false }) {

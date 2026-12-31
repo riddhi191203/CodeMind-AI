@@ -5,6 +5,9 @@ import toast from "react-hot-toast";
 
 import GitHubPanel from "../components/projects/GitHubPanel";
 import PageHeader from "../components/ui/PageHeader";
+import ConfirmButton from "../components/ui/ConfirmButton";
+import EmptyState from "../components/ui/EmptyState";
+import Skeleton from "../components/ui/Skeleton";
 import MainLayout from "../layouts/MainLayout";
 import { createProject, deleteProject, listProjects } from "../services/projects.api";
 
@@ -18,7 +21,6 @@ function Projects() {
   const [limit, setLimit] = useState(0);
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     listProjects()
@@ -72,13 +74,9 @@ function Projects() {
       <GitHubPanel full={full} />
 
       {!projects ? (
-        <div className="mt-6 h-40 animate-pulse rounded-2xl bg-white/[0.06]" />
+        <Skeleton className="mt-6 h-40" />
       ) : projects.length === 0 ? (
-        <div className="panel mt-6 p-12 text-center">
-          <FolderGit2 size={36} className="mx-auto text-slate-600" />
-          <h2 className="mt-4 text-lg font-semibold text-white">No projects yet</h2>
-          <p className="mt-1 text-sm text-slate-400">Name one above, then upload a ZIP of your code.</p>
-        </div>
+        <EmptyState icon={FolderGit2} title="No projects yet" className="mt-6">Name one above, then upload a ZIP of your code.</EmptyState>
       ) : (
         <ul className="panel mt-6 divide-y divide-white/10">
           {projects.map((project) => (
@@ -91,16 +89,9 @@ function Projects() {
                   {project.github && ` · ${project.github.fullName}`}
                 </p>
               </Link>
-              <button
-                type="button"
-                // Deleting is permanent, so it takes a second click.
-                onClick={() => (pendingDelete === project.id ? remove(project.id) : setPendingDelete(project.id))}
-                onBlur={() => setPendingDelete(null)}
-                aria-label={`Delete ${project.name}`}
-                className="btn btn-danger"
-              >
-                {pendingDelete === project.id ? "Sure?" : <Trash2 size={16} />}
-              </button>
+              <ConfirmButton onConfirm={() => remove(project.id)} label={`Delete ${project.name}`}>
+                <Trash2 size={16} />
+              </ConfirmButton>
             </li>
           ))}
         </ul>

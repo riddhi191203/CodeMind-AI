@@ -57,7 +57,7 @@ function Navbar({ onOpenSidebar }) {
   const { pathname } = useLocation();
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/10 bg-[#070918]/90 px-4 backdrop-blur sm:px-6">
+    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-white/10 bg-surface/90 px-4 backdrop-blur sm:px-6">
       <div className="flex items-center gap-3">
         <button type="button" onClick={onOpenSidebar} aria-label="Open menu" className="btn btn-secondary px-2 lg:hidden">
           <Menu size={18} />

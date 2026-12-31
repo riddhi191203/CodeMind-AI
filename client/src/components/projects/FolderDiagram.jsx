@@ -12,7 +12,7 @@ export default function FolderDiagram({ graph, selected, onSelect }) {
   return (
     <svg width={width} height={height} className="block" role="group" aria-label="Folder dependency diagram">
       <defs>
-        {[["plain", "#64748b"], ["cycle", "#fb7185"], ["picked", "#a78bfa"]].map(([name, color]) => (
+        {[["plain", "var(--color-subtle)"], ["cycle", "var(--color-danger)"], ["picked", "var(--color-accent)"]].map(([name, color]) => (
           <marker key={name} id={`arrow-${name}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M 0 0 L 10 5 L 0 10 z" fill={color} />
           </marker>
@@ -26,7 +26,7 @@ export default function FolderDiagram({ graph, selected, onSelect }) {
             key={`${edge.from}>${edge.to}`}
             d={edgePath(at.get(edge.from), at.get(edge.to))}
             fill="none"
-            stroke={{ plain: "#64748b", cycle: "#fb7185", picked: "#a78bfa" }[kind]}
+            stroke={{ plain: "var(--color-subtle)", cycle: "var(--color-danger)", picked: "var(--color-accent)" }[kind]}
             strokeWidth={Math.min(1 + Math.log2(edge.count), 4)}
             opacity={selected && !touches(edge) ? 0.15 : 0.8}
             markerEnd={`url(#arrow-${kind})`}
@@ -51,9 +51,9 @@ export default function FolderDiagram({ graph, selected, onSelect }) {
           }}
           className="cursor-pointer"
         >
-          <rect x={box.x} y={box.y} width={BOX.width} height={BOX.height} rx="10" fill={selected === box.name ? "#2e1f57" : "#14152a"} stroke={box.inCycle ? "#fb7185" : selected === box.name ? "#a78bfa" : "#334155"} />
-          <text x={box.x + 12} y={box.y + 20} fill="#e2e8f0" fontSize="12" fontFamily="monospace">{shorten(box.name)}</text>
-          <text x={box.x + 12} y={box.y + 36} fill="#94a3b8" fontSize="11">{box.files} {box.files === 1 ? "file" : "files"}</text>
+          <rect x={box.x} y={box.y} width={BOX.width} height={BOX.height} rx="10" fill={selected === box.name ? "var(--color-violet-950)" : "var(--color-raised)"} stroke={box.inCycle ? "var(--color-danger)" : selected === box.name ? "var(--color-accent)" : "var(--color-line-strong)"} />
+          <text x={box.x + 12} y={box.y + 20} fill="var(--color-fg)" fontSize="12" fontFamily="monospace">{shorten(box.name)}</text>
+          <text x={box.x + 12} y={box.y + 36} fill="var(--color-muted)" fontSize="11">{box.files} {box.files === 1 ? "file" : "files"}</text>
           <title>{box.name}</title>
         </g>
       ))}

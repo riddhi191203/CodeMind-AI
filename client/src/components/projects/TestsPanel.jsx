@@ -3,6 +3,7 @@ import { Copy, Download, FlaskConical, Wrench } from "lucide-react";
 import toast from "react-hot-toast";
 
 import TestRunner from "./TestRunner";
+import StatusBadge from "../ui/StatusBadge";
 import { fixTest } from "../../services/runs.api";
 import { getTestTarget, listTestTargets, writeTests } from "../../services/projects.api";
 
@@ -49,9 +50,9 @@ function Draft({ draft, projectId, path, github, onFixed }) {
     <section aria-label="Written tests" className="mt-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-all font-mono text-sm text-white">{draft.testPath}</h3>
-        <span className={`rounded-full border px-2 py-0.5 text-xs ${ran && run.outcome === "passed" ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-amber-400/40 bg-amber-500/10 text-amber-200"}`}>
+        <StatusBadge tone={ran && run.outcome === "passed" ? "success" : "warning"}>
           {ran ? (run.outcome === "passed" ? "Passed on GitHub" : "Failed on GitHub") : "Not run"}
-        </span>
+        </StatusBadge>
       </div>
       {draft.outOfDate && <p role="status" className="mt-2 text-sm text-amber-200">The source file has changed since these were written.</p>}
       <ul className="mt-2 space-y-1 text-sm">

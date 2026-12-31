@@ -51,14 +51,14 @@ function SidebarContent({ onCloseMobile }) {
 function Sidebar({ mobileOpen, onCloseMobile }) {
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen shrink-0 w-60 overflow-y-auto border-r border-white/10 bg-[#070918] px-3 py-4 lg:block">
+      <aside className="sticky top-0 hidden h-screen shrink-0 w-60 overflow-y-auto border-r border-white/10 bg-surface px-3 py-4 lg:block">
         <SidebarContent onCloseMobile={onCloseMobile} />
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button type="button" aria-label="Close sidebar" className="absolute inset-0 bg-black/70" onClick={onCloseMobile} />
-          <aside className="relative h-full w-64 overflow-y-auto border-r border-white/10 bg-[#070918] px-3 py-4">
+          <aside className="relative h-full w-64 overflow-y-auto border-r border-white/10 bg-surface px-3 py-4">
             <SidebarContent onCloseMobile={onCloseMobile} />
           </aside>
         </div>
