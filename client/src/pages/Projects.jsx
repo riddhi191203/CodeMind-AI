@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FolderGit2, Plus, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 
+import GitHubPanel from "../components/projects/GitHubPanel";
 import PageHeader from "../components/ui/PageHeader";
 import MainLayout from "../layouts/MainLayout";
 import { createProject, deleteProject, listProjects } from "../services/projects.api";
@@ -68,6 +69,8 @@ function Projects() {
       </form>
       {full && <p className="mt-2 text-sm text-slate-400">You have the maximum of {limit} projects.</p>}
 
+      <GitHubPanel full={full} />
+
       {!projects ? (
         <div className="mt-6 h-40 animate-pulse rounded-2xl bg-white/[0.06]" />
       ) : projects.length === 0 ? (
@@ -85,6 +88,7 @@ function Projects() {
                 <p className="mt-0.5 text-sm text-slate-400">
                   {statusLabel[project.indexStatus]}
                   {project.fileCount > 0 && ` · ${project.fileCount} files`}
+                  {project.github && ` · ${project.github.fullName}`}
                 </p>
               </Link>
               <button

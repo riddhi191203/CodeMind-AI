@@ -27,6 +27,7 @@ const Chat = lazy(() => import("./pages/Chat"));
 const Profile = lazy(() => import("./pages/Profile"));
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const Projects = lazy(() => import("./pages/Projects"));
+const GitHubCallback = lazy(() => import("./pages/GitHubCallback"));
 const Project = lazy(() => import("./pages/Project"));
 
 const fromModule = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
@@ -194,6 +195,7 @@ function App() {
             <>
               <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
               <Route path="/projects/:id" element={<ProtectedRoute><Project /></ProtectedRoute>} />
+              <Route path="/github/callback" element={<ProtectedRoute><GitHubCallback /></ProtectedRoute>} />
             </>
           )}
 

@@ -71,15 +71,11 @@ const saveFiles = async (project, files) => {
   return changes;
 };
 
-const run = async (job, heartbeat) => {
-  const project = job.project;
+// Brings a project's files and index in line with a ZIP of its source.
+export const importArchive = async (project, buffer, heartbeat) => {
   const update = (values) => Project.updateOne({ _id: project }, values);
 
-  if (!(await Project.exists({ _id: project }))) return deleteUploads(project);
-  await update({ indexStatus: "processing", progress: 0, $unset: { error: 1 } });
-
   try {
-    const buffer = await readUpload(job.payload.upload);
     const { files, bytes, skipped } = await readArchive(buffer, async (done, total) => {
       await heartbeat();
       await update({ progress: Math.round((done / total) * 40) });
@@ -112,6 +108,14 @@ const run = async (job, heartbeat) => {
   if (!(await Project.exists({ _id: project }))) {
     await Promise.all([ProjectFile.deleteMany({ project }), CodeChunk.deleteMany({ project })]);
   }
+};
+
+const run = async (job, heartbeat) => {
+  const project = job.project;
+  if (!(await Project.exists({ _id: project }))) return deleteUploads(project);
+  await Project.updateOne({ _id: project }, { indexStatus: "processing", progress: 0, $unset: { error: 1 } });
+
+  await importArchive(project, await readUpload(job.payload.upload), heartbeat);
   await deleteUploads(project);
 };
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Code2, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, Code2, RefreshCw, Sparkles, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
 import ArchitecturePanel from "../components/projects/ArchitecturePanel";
@@ -10,6 +10,7 @@ import FileTree from "../components/projects/FileTree";
 import SearchPanel from "../components/projects/SearchPanel";
 import { useAsk } from "../components/projects/useAsk";
 import MainLayout from "../layouts/MainLayout";
+import { syncProject } from "../services/github.api";
 import { getFile, getProject, getTree, listProjects, uploadArchive } from "../services/projects.api";
 import { languageNames } from "../utils/detectLanguage";
 
@@ -171,6 +172,19 @@ function ProjectView({ id }) {
     }
   };
 
+  const sync = async () => {
+    try {
+      await syncProject(id);
+      // What was open may change or go.
+      setEditor(null);
+      setFile(null);
+      setSelected("");
+      await refresh();
+    } catch (err) {
+      toast.error(message(err, "Sync failed"));
+    }
+  };
+
   if (error) {
     return (
       <MainLayout>
@@ -200,11 +214,24 @@ function ProjectView({ id }) {
             <option value={id}>{project?.name || "Project"}</option>
           )}
         </select>
-        <label className={`btn btn-primary ml-auto ${busy || sending !== null || !project ? "pointer-events-none opacity-55" : ""}`}>
-          <Upload size={16} />
-          {sending !== null ? `Uploading ${sending}%` : files.length ? "Upload new ZIP" : "Upload ZIP"}
-          <input type="file" accept=".zip" onChange={upload} disabled={busy || sending !== null || !project} className="sr-only" />
-        </label>
+        {project?.source === "github" ? (
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <span className="break-all font-mono text-xs text-slate-400">
+              {project.github.fullName} · {project.github.branch}
+              {project.github.lastSha && ` · ${project.github.lastSha.slice(0, 7)}`}
+            </span>
+            <button type="button" onClick={sync} disabled={busy} className="btn btn-primary">
+              <RefreshCw size={16} />
+              Sync
+            </button>
+          </div>
+        ) : (
+          <label className={`btn btn-primary ml-auto ${busy || sending !== null || !project ? "pointer-events-none opacity-55" : ""}`}>
+            <Upload size={16} />
+            {sending !== null ? `Uploading ${sending}%` : files.length ? "Upload new ZIP" : "Upload ZIP"}
+            <input type="file" accept=".zip" onChange={upload} disabled={busy || sending !== null || !project} className="sr-only" />
+          </label>
+        )}
       </div>
 
       {busy && (
@@ -225,7 +252,7 @@ function ProjectView({ id }) {
       {files.length === 0 ? (
         !busy && (
           <div className="panel p-12 text-center text-sm text-slate-400">
-            Upload a ZIP of your project (25 MB at most). Dependencies, build output, binaries and secret files are left out. When you ask a question or use Explain, the relevant parts of your code are sent to our AI provider, Groq.
+            {project?.source === "github" ? "Press Sync to fetch the repository." : "Upload a ZIP of your project (25 MB at most)."} Dependencies, build output, binaries and secret files are left out. When you ask a question or use Explain, the relevant parts of your code are sent to our AI provider, Groq.
           </div>
         )
       ) : (

@@ -187,6 +187,14 @@ ENABLE_PROJECTS=true
 # Optional: debug, info (default), warn, error or silent
 LOG_LEVEL=info
 
+# Optional GitHub import; all six are needed (see "GitHub import" below)
+GITHUB_APP_ID=
+GITHUB_APP_SLUG=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+GITHUB_PRIVATE_KEY=
+GITHUB_WEBHOOK_SECRET=
+
 # Code execution (https://www.jdoodle.com/compiler-api)
 JDOODLE_CLIENT_ID=your_client_id
 JDOODLE_CLIENT_SECRET=your_client_secret
@@ -322,6 +330,39 @@ POST     /api/projects/:id/ask          streams one JSON event per line
 GET      /api/projects/:id/conversations
 GET      /api/projects/:id/conversations/:conversationId
 DELETE   /api/projects/:id/conversations/:conversationId
+```
+
+### GitHub import
+
+Projects can be imported from GitHub and follow their default branch. It needs a GitHub App
+(GitHub > Settings > Developer settings > GitHub Apps > New GitHub App):
+
+| Setting | Value |
+| --- | --- |
+| Callback URL | `<client address>/github/callback` |
+| Request user authorization (OAuth) during installation | On |
+| Webhook URL | `<API address>/api/webhooks/github`, content type JSON |
+| Webhook secret | A long random string |
+| Repository permissions | Contents: read-only, Metadata: read-only |
+| Subscribe to events | Push |
+
+Then set the six `GITHUB_*` variables on the API. `GITHUB_PRIVATE_KEY` takes the whole `.pem`
+file, or the same in base64. The client needs no settings.
+
+- No GitHub token is stored. Each import and sync uses a short-lived installation token, after
+  checking that the connected person can still see the repository.
+- A push queues a sync; only files whose contents changed are indexed again.
+- A sleeping free server can miss a push. The Sync button on the project fetches the latest code.
+
+```txt
+GET      /api/github/status
+GET      /api/github/connect-url
+POST     /api/github/connect             finishes linking, from the client's callback page
+DELETE   /api/github/connection
+GET      /api/github/repositories?installationId=&page=
+POST     /api/github/import
+POST     /api/github/projects/:id/sync
+POST     /api/webhooks/github            signed by GitHub
 ```
 
 ### Architecture view

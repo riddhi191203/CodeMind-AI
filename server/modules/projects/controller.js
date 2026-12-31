@@ -7,11 +7,16 @@ import Project from "./Project.js";
 import ProjectFile from "./ProjectFile.js";
 import { removeProject } from "./remove.js";
 
-const publicProject = (project) => ({
+export const publicProject = (project) => ({
   id: project._id,
   name: project.name,
   description: project.description,
   source: project.source,
+  github: project.github && {
+    fullName: project.github.fullName,
+    branch: project.github.branch,
+    lastSha: project.github.lastSha,
+  },
   indexStatus: project.indexStatus,
   progress: project.progress,
   error: project.indexStatus === "failed" ? project.error : undefined,
@@ -54,7 +59,7 @@ export const deleteProject = async (req, res) => {
 };
 
 // Stops uploads before projects fill the database.
-const storageFull = async () => {
+export const storageFull = async () => {
   const [row] = await Project.aggregate([{ $group: { _id: null, bytes: { $sum: "$totalBytes" } } }]);
   const cap = Number(process.env.MAX_TOTAL_PROJECT_MB || LIMITS.totalStoredMb) * 1024 * 1024;
   return (row?.bytes || 0) >= cap;
@@ -62,6 +67,7 @@ const storageFull = async () => {
 
 export const uploadArchive = async (req, res) => {
   if (!req.file) return reject(res, "Choose a ZIP file to upload");
+  if (req.project.source === "github") return reject(res, "This project follows a GitHub repository. Use Sync instead.");
   if (await storageFull()) {
     return res.status(507).json({ success: false, message: "Project storage is full. Uploads are paused for now." });
   }

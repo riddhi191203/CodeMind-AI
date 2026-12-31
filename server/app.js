@@ -7,6 +7,8 @@ import reviewRoutes from "./routes/reviewRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import editorRoutes from "./routes/editorRoutes.js";
 import projectRoutes from "./modules/projects/routes.js";
+import githubRoutes from "./modules/github/routes.js";
+import { handleWebhook } from "./modules/github/webhook.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import requestLogger from "./middleware/requestLogger.js";
 import mongoose from "mongoose";
@@ -30,6 +32,12 @@ app.get("/health", (req, res) => {
   res.status(up ? 200 : 503).json({ status: up ? "ok" : "database unavailable" });
 });
 
+// GitHub's messages are signed over the raw bytes and can pass 200 KB, so this
+// comes before the body parser; being signed, it skips the per-visitor limit.
+if (process.env.ENABLE_PROJECTS === "true") {
+  app.post("/api/webhooks/github", express.raw({ type: () => true, limit: "5mb" }), handleWebhook);
+}
+
 app.use(apiLimiter);
 app.use(express.json({ limit: "200kb" }));
 app.use(express.urlencoded({ extended: true }));
@@ -48,7 +56,10 @@ app.use("/api/review", reviewRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/editor", editorRoutes);
 // Projects stay off until the feature is switched on.
-if (process.env.ENABLE_PROJECTS === "true") app.use("/api/projects", projectRoutes);
+if (process.env.ENABLE_PROJECTS === "true") {
+  app.use("/api/projects", projectRoutes);
+  app.use("/api/github", githubRoutes);
+}
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
