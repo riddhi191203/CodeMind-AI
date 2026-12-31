@@ -10,6 +10,7 @@ import PageHeader from "../components/ui/PageHeader";
 import MainLayout from "../layouts/MainLayout";
 import { autoSelectLanguage, detectOnEditorPaste } from "../utils/announceLanguage";
 import { languageNames } from "../utils/detectLanguage";
+import { getEditorPrefs } from "../utils/editorPrefs";
 
 const sample = `def is_palindrome(text):
     cleaned = [c.lower() for c in text if c.isalnum()]
@@ -18,9 +19,8 @@ const sample = `def is_palindrome(text):
 print(is_palindrome("A man, a plan, a canal: Panama"))`;
 
 const editorOptions = {
-  fontSize: 14,
+  ...getEditorPrefs(),
   minimap: { enabled: false },
-  wordWrap: "on",
   scrollBeyondLastLine: false,
   automaticLayout: true,
   padding: { top: 12 },
@@ -94,7 +94,7 @@ function Translator() {
           <div className="flex min-h-16 items-center border-b border-white/10 px-4">
             <LanguagePicker label="From" value={from} onChange={setFrom} />
           </div>
-          <Editor height="55vh" language={from} theme="vs-dark" value={code} onChange={(value) => setCode(value || "")} onMount={detectOnEditorPaste(setFrom)} options={editorOptions} />
+          <Editor height="55vh" language={from} theme={getEditorPrefs().theme} value={code} onChange={(value) => setCode(value || "")} onMount={detectOnEditorPaste(setFrom)} options={editorOptions} />
         </section>
 
         <button type="button" onClick={swap} disabled={loading} aria-label="Swap languages" className="btn btn-secondary mx-auto xl:mt-3">
@@ -112,7 +112,7 @@ function Translator() {
           <Editor
             height="55vh"
             language={result?.language || to}
-            theme="vs-dark"
+            theme={getEditorPrefs().theme}
             value={loading ? "" : result?.code || ""}
             options={{ ...editorOptions, readOnly: true }}
           />

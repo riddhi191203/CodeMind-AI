@@ -104,7 +104,7 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
   return (
     <div>
       <p className="mb-3 text-sm text-slate-400">
-        {stats.files} files, {stats.links} imports between them, {stats.cycles} {stats.cycles === 1 ? "cycle" : "cycles"}.
+        {stats.files} files, {stats.links} {stats.links === 1 ? "import" : "imports"} between them, {stats.cycles} {stats.cycles === 1 ? "cycle" : "cycles"}.
         {" "}Imports are followed in JavaScript, TypeScript and Python ({stats.analyzed} of these files), including type-only and on-demand imports.
       </p>
 

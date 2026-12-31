@@ -1,10 +1,11 @@
 import { PROJECTS_ENABLED } from "../../features";
-import { ArrowLeftRight, Bug, Code2, FolderGit2, Gauge, History, LayoutDashboard, MessageSquare, Settings, SquareTerminal, WandSparkles } from "lucide-react";
+import { Activity, ArrowLeftRight, Braces, Bug, Code2, FolderGit2, Gauge, History, LayoutDashboard, MessageSquare, Settings, SquareTerminal, WandSparkles } from "lucide-react";
 
 export const navGroups = [
   ["Overview", [
     ["Dashboard", LayoutDashboard, "/dashboard"],
     ["Saved Reports", History, "/history"],
+    ["Activity", Activity, "/activity"],
   ]],
   ["AI Tools", [
     ["Code Review", Code2, "/reviewer"],
@@ -17,6 +18,7 @@ export const navGroups = [
   ["Workspace", [
     ...(PROJECTS_ENABLED ? [["Projects", FolderGit2, "/projects"]] : []),
     ["Code Editor", SquareTerminal, "/editor"],
+    ["Snippets", Braces, "/snippets"],
     ["Settings", Settings, "/profile"],
   ]],
 ];

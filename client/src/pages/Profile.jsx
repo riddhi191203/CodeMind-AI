@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import api from "../api/api";
 import PageHeader from "../components/ui/PageHeader";
 import UsageSummary from "../components/UsageSummary";
+import EditorSettings from "../components/EditorSettings";
 import PasswordInput from "../components/ui/PasswordInput";
 import { AuthContext } from "../context/auth-context";
 import MainLayout from "../layouts/MainLayout";
@@ -106,6 +107,10 @@ function Profile() {
           <UsageSummary />
         </Section>
 
+        <Section title="Code editor" description="How code looks in this browser.">
+          <EditorSettings />
+        </Section>
+
         <Section title="Password" description="Changing it signs you out on every other device.">
           <form onSubmit={changePassword} className="space-y-4">
             <PasswordInput label="Current password" autoComplete="current-password" value={passwords.currentPassword} onChange={update("currentPassword")} />
@@ -116,7 +121,7 @@ function Profile() {
           </form>
         </Section>
 
-        <Section title="Delete account" description="Permanently removes your account, reports and shared links. This cannot be undone.">
+        <Section title="Delete account" description="Permanently removes your account, reports, snippets, projects and shared links. This cannot be undone.">
           <form onSubmit={deleteAccount} className="space-y-4">
             <PasswordInput label="Confirm with your password" autoComplete="current-password" value={deletePassword} onChange={setDeletePassword} />
             <button type="submit" disabled={busy === "delete" || !deletePassword} className="btn btn-danger">

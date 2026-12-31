@@ -6,6 +6,9 @@ import authRoutes from "./routes/authRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import editorRoutes from "./routes/editorRoutes.js";
+import snippetRoutes from "./routes/snippetRoutes.js";
+import protect from "./middleware/authMiddleware.js";
+import { getActivity } from "./controllers/activityController.js";
 import projectRoutes from "./modules/projects/routes.js";
 import githubRoutes from "./modules/github/routes.js";
 import { handleWebhook } from "./modules/github/webhook.js";
@@ -55,6 +58,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/review", reviewRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/editor", editorRoutes);
+app.use("/api/snippets", snippetRoutes);
+app.get("/api/activity", protect, getActivity);
 // Projects stay off until the feature is switched on.
 if (process.env.ENABLE_PROJECTS === "true") {
   app.use("/api/projects", projectRoutes);

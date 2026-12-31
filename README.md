@@ -440,6 +440,18 @@ Limits: 5 projects per user; a ZIP of 25 MB; 2,000 source files and 10 MB of tex
 
 ---
 
+## Workspace
+
+- **Snippets:** save code from the editor, then reopen it, send it to Code Review, copy or delete it. Up to 50 per account, 20,000 characters each. Saving uses no AI and no daily limit.
+- **Activity:** the 30 latest reports, snippets, questions, debugging sessions, documents, test drafts and pull request reviews, each linking back to where it lives.
+- **Editor settings:** theme, font size and line wrapping, kept in the browser.
+
+| Method | Route | What it does |
+|---|---|---|
+| GET, POST | `/api/snippets` | List (without code), or save one |
+| GET, PUT, DELETE | `/api/snippets/:id` | Read, change or delete one |
+| GET | `/api/activity` | Latest work across the tools |
+
 ## Chat Route
 
 ```txt

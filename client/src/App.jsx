@@ -25,6 +25,8 @@ const Register = lazy(() => import("./pages/Register"));
 const Login = lazy(() => import("./pages/Login"));
 const Chat = lazy(() => import("./pages/Chat"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Snippets = lazy(() => import("./pages/Snippets"));
+const Activity = lazy(() => import("./pages/Activity"));
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const Projects = lazy(() => import("./pages/Projects"));
 const GitHubCallback = lazy(() => import("./pages/GitHubCallback"));
@@ -190,6 +192,9 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          <Route path="/snippets" element={<ProtectedRoute><Snippets /></ProtectedRoute>} />
+          <Route path="/activity" element={<ProtectedRoute><Activity /></ProtectedRoute>} />
 
           {PROJECTS_ENABLED && (
             <>

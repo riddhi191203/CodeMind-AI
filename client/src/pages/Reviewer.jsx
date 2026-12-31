@@ -23,6 +23,7 @@ import ReviewOutput from "../components/ReviewOutput";
 import ScoreCard from "../components/ScoreCard";
 import { extensions } from "../utils/report";
 import { autoSelectLanguage, detectOnEditorPaste } from "../utils/announceLanguage";
+import { getEditorPrefs } from "../utils/editorPrefs";
 
 const languages = [
   "javascript",
@@ -306,11 +307,11 @@ function Reviewer() {
               height="100%"
               onMount={handleMount}
               language={language}
-              theme="vs-dark"
+              theme={getEditorPrefs().theme}
               value={code}
               onChange={(value) => setCode(value || "")}
               options={{
-                fontSize: 14,
+                fontSize: getEditorPrefs().fontSize,
                 minimap: {
                   enabled: false,
                 },
@@ -318,7 +319,7 @@ function Reviewer() {
                   top: 16,
                 },
                 scrollBeyondLastLine: false,
-                wordWrap: "on",
+                wordWrap: getEditorPrefs().wordWrap,
               }}
             />
           </div>

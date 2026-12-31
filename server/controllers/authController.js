@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 import Review from "../models/Review.js";
+import Snippet from "../models/Snippet.js";
 import { removeUserProjects } from "../modules/projects/remove.js";
 import GithubConnection from "../modules/github/GithubConnection.js";
 import User from "../models/User.js";
@@ -169,6 +170,7 @@ export const deleteAccount = async (req, res) => {
   await removeUserProjects(user._id);
   await GithubConnection.deleteOne({ user: user._id });
   await Review.deleteMany({ user: user._id });
+  await Snippet.deleteMany({ user: user._id });
   await user.deleteOne();
 
   res.json({ message: "Account deleted" });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Code2, RefreshCw, Sparkles, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -17,6 +17,7 @@ import MainLayout from "../layouts/MainLayout";
 import { syncProject } from "../services/github.api";
 import { getFile, getProject, getTree, listProjects, uploadArchive } from "../services/projects.api";
 import { languageNames } from "../utils/detectLanguage";
+import { getEditorPrefs } from "../utils/editorPrefs";
 
 // Keep in step with the server's limits.
 const MAX_ZIP_BYTES = 25 * 1024 * 1024;
@@ -72,6 +73,8 @@ function FileOutline({ file, onJump, onOpen }) {
 
 function ProjectView({ id }) {
   const navigate = useNavigate();
+  const wanted = useSearchParams()[0].get("view");
+  const linked = ["debug", "tests", "docs", "pulls"].includes(wanted) ? wanted : "code";
   const [project, setProject] = useState(null);
   const [others, setOthers] = useState([]);
   const [files, setFiles] = useState([]);
@@ -82,16 +85,16 @@ function ProjectView({ id }) {
   // Numbers each file request, so a slow reply to an earlier click is ignored.
   const latest = useRef(0);
   // Which column shows on narrower screens, and what the left one lists.
-  const [view, setView] = useState("files");
+  const [view, setView] = useState(wanted === "ask" ? "ask" : "files");
   const [browse, setBrowse] = useState("files");
   const [lines, setLines] = useState(null);
   const [editor, setEditor] = useState(null);
   const highlight = useRef(null);
   const chat = useAsk(id);
   // The code workspace, or the dependency view.
-  const [mode, setMode] = useState("code");
+  const [mode, setMode] = useState(linked);
   // The documents are loaded on first use, then kept so edits aren't lost.
-  const [docsOpened, setDocsOpened] = useState(false);
+  const [docsOpened, setDocsOpened] = useState(linked === "docs");
 
   const busy = project?.indexStatus === "queued" || project?.indexStatus === "processing";
 
@@ -213,7 +216,7 @@ function ProjectView({ id }) {
     <MainLayout>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Link to="/projects" aria-label="All projects" className="btn btn-secondary px-2"><ArrowLeft size={16} /></Link>
-        <select value={id} onChange={(event) => navigate(`/projects/${event.target.value}`)} aria-label="Project" className="field w-auto max-w-full">
+        <select value={id} onChange={(event) => navigate(`/projects/${event.target.value}`)} aria-label="Project" className="field w-auto min-w-0 flex-1 sm:flex-none">
           {others.length ? (
             others.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)
           ) : (
@@ -263,7 +266,7 @@ function ProjectView({ id }) {
         )
       ) : (
         <>
-        <div role="group" aria-label="Project view" className="mb-3 flex flex-wrap gap-2">
+        <div role="group" aria-label="Project view" className="mb-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {[["code", "Workspace"], ["debug", "Debug"], ["tests", "Tests"], ["architecture", "Architecture"], ["docs", "Docs"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
             <button key={key} type="button" aria-pressed={mode === key} onClick={() => {
               setMode(key);
@@ -343,12 +346,12 @@ function ProjectView({ id }) {
               {shown && (
                 <Editor
                   height="100%"
-                  theme="vs-dark"
+                  theme={getEditorPrefs().theme}
                   path={shown.path}
                   onMount={setEditor}
                   language={shown.language}
                   value={shown.content}
-                  options={{ readOnly: true, minimap: { enabled: false }, scrollBeyondLastLine: false, automaticLayout: true }}
+                  options={{ ...getEditorPrefs(), readOnly: true, minimap: { enabled: false }, scrollBeyondLastLine: false, automaticLayout: true }}
                 />
               )}
             </div>

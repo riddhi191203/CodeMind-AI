@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import toast from "react-hot-toast";
 import { Bug, Gauge, Play, Terminal, Send, WandSparkles } from "lucide-react";
@@ -10,6 +11,8 @@ import { autoSelectLanguage, detectOnEditorPaste } from "../utils/announceLangua
 import { detectLanguage, languageNames } from "../utils/detectLanguage";
 import PageHeader from "../components/ui/PageHeader";
 import BigOChart from "../components/charts/BigOChart";
+import SnippetSaver from "../components/SnippetSaver";
+import { getEditorPrefs, saveEditorPrefs } from "../utils/editorPrefs";
 
 const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
 
@@ -283,15 +286,17 @@ function Complexity() {
 }
 
 function CodeEditor() {
+  // Filled in when a saved snippet is opened.
+  const opened = useLocation().state?.snippet;
 
   const [language, setLanguage] =
-    useState("javascript");
+    useState(opened?.language || "javascript");
 
-  const [theme, setTheme] =
-    useState("vs-dark");
+  const [prefs, setPrefs] = useState(getEditorPrefs);
+  const theme = prefs.theme;
 
   const [code, setCode] =
-    useState(starters.JavaScript);
+    useState(opened?.code ?? starters.JavaScript);
 
   const [output, setOutput] =
     useState("");
@@ -306,7 +311,7 @@ function CodeEditor() {
   );
 
   const changeLanguage = (next) => {
-    const starterFor = (value) => starters[runnable.find(([, id]) => id === value)[0]];
+    const starterFor = (value) => starters[runnable.find(([, id]) => id === value)?.[0]];
     // Swap in the new starter, but never overwrite code the user has written.
     if (!code.trim() || code === starterFor(language)) setCode(starterFor(next));
     setLanguage(next);
@@ -404,20 +409,15 @@ function CodeEditor() {
               {runnable.map(([name, id]) => (
                 <option key={id} value={id}>{name}</option>
               ))}
+              {/* A saved snippet can be in a language that can't be run. */}
+              {!runnableIds.includes(language) && <option value={language}>{languageNames[language]}</option>}
 
             </select>
 
             <div className="flex items-center gap-3">
 
               <button
-                onClick={() =>
-                  setTheme(
-                    theme ===
-                      "vs-dark"
-                      ? "light"
-                      : "vs-dark"
-                  )
-                }
+                onClick={() => setPrefs(saveEditorPrefs({ theme: theme === "vs-dark" ? "light" : "vs-dark" }))}
                 className="rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-2 text-white"
               >
                 {theme ===
@@ -433,6 +433,8 @@ function CodeEditor() {
             </div>
 
           </div>
+
+          <SnippetSaver opened={opened} language={language} code={code} />
 
           {/* MONACO EDITOR */}
 
@@ -450,13 +452,13 @@ function CodeEditor() {
                 )
               }
               options={{
-                fontSize: 14,
+                fontSize: prefs.fontSize,
 
                 minimap: {
                   enabled: false,
                 },
 
-                wordWrap: "on",
+                wordWrap: prefs.wordWrap,
 
                 scrollBeyondLastLine: false,
 
