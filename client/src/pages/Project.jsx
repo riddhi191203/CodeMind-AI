@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import ArchitecturePanel from "../components/projects/ArchitecturePanel";
 import AskPanel from "../components/projects/AskPanel";
 import FileTree from "../components/projects/FileTree";
+import PullsPanel from "../components/projects/PullsPanel";
 import SearchPanel from "../components/projects/SearchPanel";
 import { useAsk } from "../components/projects/useAsk";
 import MainLayout from "../layouts/MainLayout";
@@ -258,7 +259,7 @@ function ProjectView({ id }) {
       ) : (
         <>
         <div role="group" aria-label="Project view" className="mb-3 flex gap-2">
-          {[["code", "Workspace"], ["architecture", "Architecture"]].map(([key, label]) => (
+          {[["code", "Workspace"], ["architecture", "Architecture"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
             <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)} className={`btn ${mode === key ? "btn-primary" : "btn-secondary"}`}>
               {label}
             </button>
@@ -267,6 +268,7 @@ function ProjectView({ id }) {
 
         {/* Rebuilt after each upload, since the imports may have changed. */}
         {mode === "architecture" && <ArchitecturePanel key={project?.indexedAt} projectId={id} onOpen={open} />}
+        {mode === "pulls" && <PullsPanel projectId={id} />}
 
         {/* Hidden rather than removed, so the editor and chat keep their state. */}
         <div className={mode === "code" ? "" : "hidden"}>

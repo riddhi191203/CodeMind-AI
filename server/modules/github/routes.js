@@ -4,11 +4,12 @@ import { z } from "zod";
 import protect from "../../middleware/authMiddleware.js";
 import dailyLimit from "../../middleware/dailyLimit.js";
 import requireVerified from "../../middleware/requireVerified.js";
-import { uploadLimiter } from "../../middleware/rateLimiters.js";
+import { aiLimiter, uploadLimiter } from "../../middleware/rateLimiters.js";
 import validate from "../../middleware/validate.js";
 import { GitHubError } from "./api.js";
 import { githubConfigured } from "./config.js";
 import * as controller from "./controller.js";
+import * as pulls from "./pulls.js";
 
 const text = z.string({ error: "Invalid request" }).min(1, "Invalid request").max(600, "Invalid request");
 
@@ -35,6 +36,27 @@ router.post(
   controller.importRepository
 );
 router.post("/projects/:id/sync", requireVerified, uploadLimiter, dailyLimit("upload"), controller.syncNow);
+
+const PULLS = "/projects/:id/pulls";
+router.get(PULLS, pulls.loadRepository, pulls.listPulls);
+router.get(`${PULLS}/:number`, pulls.loadRepository, pulls.getPull);
+router.post(
+  `${PULLS}/:number/review`,
+  requireVerified,
+  aiLimiter,
+  validate(z.object({ paths: z.array(z.string().max(400)).max(300).optional() })),
+  pulls.loadRepository,
+  dailyLimit("ai"),
+  pulls.reviewPull
+);
+router.post(
+  `${PULLS}/:number/publish`,
+  requireVerified,
+  aiLimiter,
+  validate(z.object({ commentIds: z.array(z.string().max(10)).max(50), summary: z.string().max(3000).optional() })),
+  pulls.loadRepository,
+  pulls.publishReview
+);
 
 // GitHub's refusals are not server faults.
 router.use((error, req, res, next) => {

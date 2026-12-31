@@ -343,7 +343,7 @@ Projects can be imported from GitHub and follow their default branch. It needs a
 | Request user authorization (OAuth) during installation | On |
 | Webhook URL | `<API address>/api/webhooks/github`, content type JSON |
 | Webhook secret | A long random string |
-| Repository permissions | Contents: read-only, Metadata: read-only |
+| Repository permissions | Contents: read-only, Metadata: read-only, Pull requests: read and write |
 | Subscribe to events | Push |
 
 Then set the six `GITHUB_*` variables on the API. `GITHUB_PRIVATE_KEY` takes the whole `.pem`
@@ -363,7 +363,22 @@ GET      /api/github/repositories?installationId=&page=
 POST     /api/github/import
 POST     /api/github/projects/:id/sync
 POST     /api/webhooks/github            signed by GitHub
+GET      /api/github/projects/:id/pulls
+GET      /api/github/projects/:id/pulls/:number
+POST     /api/github/projects/:id/pulls/:number/review     writes a draft
+POST     /api/github/projects/:id/pulls/:number/publish    posts the chosen comments
 ```
+
+### Pull request review
+
+For imported repositories. The AI writes a draft from the diff; nothing is posted until the user
+chooses comments and confirms. Reviews are posted as comments only, never as an approval or a
+request for changes, and posting needs write access to the repository.
+
+- One review is one AI request. Whole files are added until `PR_CONTEXT_CHARS` (default 12000)
+  is reached; files left out are listed.
+- A comment is kept only if it can be tied to a line in the diff.
+- If the pull request changes after the draft, it has to be reviewed again before posting.
 
 ### Architecture view
 

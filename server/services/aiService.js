@@ -431,6 +431,18 @@ export const streamChatCompletion = async ({ messages, signal }) =>
     { signal }
   );
 
+// For pull requests: the caller builds the messages and reads the JSON reply.
+export const reviewDiff = async (messages) => {
+  const completion = await groq.chat.completions.create({
+    model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+    reasoning_effort: "low",
+    temperature: 0.1,
+    max_completion_tokens: 2500,
+    messages,
+  });
+  return completion.choices?.[0]?.message?.content || "";
+};
+
 // Splits the model's reply into the first code block and the notes after it.
 export const parseTranslation = (content = "") => {
   const match = content.match(/^```[^\n]*\n([\s\S]*?)\n```[ \t]*$/m);
