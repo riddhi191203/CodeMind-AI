@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Copy, Download, FlaskConical } from "lucide-react";
+import { Copy, Download, FlaskConical, Wrench } from "lucide-react";
 import toast from "react-hot-toast";
 
 import TestRunner from "./TestRunner";
+import { fixTest } from "../../services/runs.api";
 import { getTestTarget, listTestTargets, writeTests } from "../../services/projects.api";
 
 const message = (error, fallback) => error.response?.data?.message || fallback;
@@ -11,8 +12,25 @@ const MARK = { true: ["✓", "text-emerald-300"], false: ["✗", "text-rose-300"
 // Only these can be run for you; the rest are copied or downloaded.
 const RUNNABLE = ["node:test", "Jest", "Vitest", "Mocha", "pytest", "unittest"];
 
-function Draft({ draft, projectId, path, github }) {
+function Draft({ draft, projectId, path, github, onFixed }) {
   const [run, setRun] = useState(null);
+  const [fixing, setFixing] = useState(false);
+  // Set when the failure is the code's, not the test's.
+  const [blame, setBlame] = useState("");
+
+  const fix = async () => {
+    try {
+      setFixing(true);
+      const { data } = await fixTest(projectId, path);
+      if (data.fault === "code") return setBlame(data.explanation);
+      toast.success("Test changed. Read it, then run it again.");
+      onFixed(data.draft);
+    } catch (error) {
+      toast.error(message(error, "Could not fix the test"));
+    } finally {
+      setFixing(false);
+    }
+  };
   const canRun = github && RUNNABLE.includes(draft.framework);
   const ran = run?.status === "done" && run.outcome !== "error";
   const name = draft.testPath.split("/").at(-1);
@@ -52,6 +70,20 @@ function Draft({ draft, projectId, path, github }) {
       </div>
       {canRun && (
         <TestRunner projectId={projectId} request={{ kind: "tests", path, testPath: draft.testPath }} since={draft.createdAt} label="Run on GitHub" onResult={setRun} />
+      )}
+      {canRun && run?.outcome === "failed" && (
+        <div className="mt-3">
+          <button type="button" onClick={fix} disabled={fixing} className="btn btn-secondary">
+            <Wrench size={15} />
+            {fixing ? "Looking at the failure..." : "Fix this test"}
+          </button>
+          <p className="mt-2 text-xs text-slate-500">Sends the test, the file and the output to Groq, and uses one AI request.</p>
+          {blame && (
+            <p role="status" className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 text-sm text-amber-100">
+              The test looks right and your code looks wrong, so the test was left as it is. {blame}
+            </p>
+          )}
+        </div>
       )}
       {!github && <p className="mt-3 text-xs text-slate-500">To run tests from here, import the project from GitHub.</p>}
     </section>
@@ -176,7 +208,7 @@ export default function TestsPanel({ projectId, github, indexedAt, onOpen }) {
             <button type="button" onClick={() => onOpen(target.path)} className="btn btn-secondary">Open file</button>
           </div>
           <p className="mt-2 text-xs text-slate-500">The code and an example test are sent to our AI provider, Groq. Check any test that fails, since its expected value may be wrong.</p>
-          {data.draft && <Draft key={`${path}-${data.draft.createdAt}`} draft={data.draft} projectId={projectId} path={path} github={github} />}
+          {data.draft && <Draft key={`${path}-${data.draft.createdAt}`} draft={data.draft} projectId={projectId} path={path} github={github} onFixed={(draft) => setData((old) => ({ ...old, draft }))} />}
         </>
       )}
     </div>

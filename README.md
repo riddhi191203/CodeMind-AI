@@ -426,6 +426,8 @@ For projects imported from GitHub, with JavaScript, TypeScript (node:test, Jest,
 2. Add `.github/workflows/codemind-tests.yml` to the default branch (the app shows the file and a link that adds it).
 3. Press **Run on GitHub** under a written test, or **Run before and after** under a suggested fix.
 
+If a written test fails, **Fix this test** sends the failure back to the AI. It corrects the test only when the test is at fault; when the code looks wrong, it says so and leaves the test alone.
+
 A fix is shown as verified only when a test fails without the change and passes with it. The job has a read-only token and no secrets, but it does have network access, so read the test before running it. Running needs write access to the repository. Coverage is not reported.
 
 ### Architecture view

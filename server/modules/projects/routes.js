@@ -117,6 +117,15 @@ router.post("/:id/docs/:kind", loadProject, docs.knownKind, aiLimiter, forAi(req
 router.get("/:id/tests", loadProject, testing.listTargets);
 router.get("/:id/tests/file", loadProject, testing.getTarget);
 router.post(
+  "/:id/tests/fix",
+  requireVerified,
+  loadProject,
+  aiLimiter,
+  validate(z.object({ path: z.string({ error: "Choose a file" }).min(1).max(400) })),
+  dailyLimit("ai"),
+  testing.fixTest
+);
+router.post(
   "/:id/tests",
   requireVerified,
   loadProject,

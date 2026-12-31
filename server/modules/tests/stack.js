@@ -2,6 +2,11 @@
 import { posix } from "node:path";
 
 export const TEST_FILE = /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.\w+$|_test\.(go|py|rs)$|(^|\/)test_[^/]+\.py$|Test\.(java|php)$/;
+// Written tests often wait too little, so the model is told the order.
+export const JS_TIMING = `In Node, process.nextTick and resolved promises run BEFORE setImmediate and setTimeout callbacks, so
+awaiting them does not wait for those. To let such callbacks run, use await new Promise(setImmediate), twice
+when one schedules another, or use fake timers.`;
+
 export const SUPPORTED = new Set(["javascript", "typescript", "python", "go", "java", "rust", "php"]);
 
 const folderOf = (path) => (posix.dirname(path) === "." ? "" : `${posix.dirname(path)}/`);

@@ -207,6 +207,32 @@ test("a run is refused without write access, permission or a repository", async 
   assert.equal((await call("POST", `${url}/runs`, { kind: "tests" })).status, 400);
 });
 
+test("a failed test is corrected only when the test is at fault", async () => {
+  const path = `${url}/tests/fix`;
+  const body = { path: "src/cart.js" };
+  await ProjectFile.updateOne({ project: project._id, path: "src/cart.js" }, { symbols: [{ name: "total", kind: "function", startLine: 1, endLine: 1 }] });
+  await TestRun.deleteMany({});
+  await TestDraft.updateOne({ project: project._id }, { code: "// the test\n" });
+  assert.match((await call("POST", path, body)).body.message, /Run the test first/);
+
+  const made = await call("POST", `${url}/runs`, { kind: "tests", path: "src/cart.js" });
+  await TestRun.updateOne({ _id: made.body.run.id }, { status: "done", outcome: "failed", output: "Expected 1, received 0" });
+
+  ai.reply = "FAULT: code\nThe total is never added up.\n```js\nweaker()\n```";
+  const blamed = await call("POST", path, body);
+  assert.equal(blamed.body.explanation, "The total is never added up.");
+  assert.equal((await TestDraft.findOne({ project: project._id })).code, "// the test\n");
+  assert.match(ai.requests.at(-1).messages[1].content, /Expected 1, received 0/);
+
+  ai.reply = "FAULT: test\n```js\n// waits properly\n```\n- It did not wait.";
+  const fixed = await call("POST", path, body);
+  assert.equal(fixed.body.draft.code, "// waits properly\n");
+  assert.match(fixed.body.draft.notes, /It did not wait/);
+  // The old run was of the old test.
+  assert.match((await call("POST", path, body)).body.message, /Run the test first/);
+  assert.equal((await call("POST", path, body, stranger)).status, 404);
+});
+
 test("a fix is checked with a test written for the bug", async () => {
   const diff = "--- a/src/cart.js\n+++ b/src/cart.js\n@@ -1,1 +1,1 @@\n-export const total = 1;\n+export const total = 2;";
   const session = await DebugSession.create({
