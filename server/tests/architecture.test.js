@@ -9,6 +9,8 @@ Object.assign(process.env, {
   JWT_SECRET: "test-secret",
   ENABLE_PROJECTS: "true",
   BREVO_API_KEY: "",
+  // Never called, but the app needs a value to start.
+  GROQ_API_KEY: "test-key",
 });
 
 const { default: app } = await import("../app.js");
