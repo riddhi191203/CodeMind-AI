@@ -301,7 +301,7 @@ function ProjectView({ id }) {
           ))}
         </div>
 
-        <div className="grid h-[calc(100dvh-240px)] min-h-[420px] gap-3 xl:h-[calc(100dvh-240px)] xl:grid-cols-[260px_minmax(0,1fr)_380px]">
+        <div className="grid h-[calc(100dvh-216px)] min-h-[420px] gap-3 xl:grid-cols-[260px_minmax(0,1fr)_380px]">
           <section aria-label="Files" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "files" ? "flex" : "hidden"}`}>
             <div className="grid grid-cols-2 border-b border-white/10 text-sm">
               {[["files", "Files"], ["search", "Search"]].map(([key, label]) => (

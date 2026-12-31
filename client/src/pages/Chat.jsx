@@ -103,7 +103,7 @@ function Chat() {
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="flex h-[calc(100dvh-104px)] flex-col overflow-hidden panel"
+        className="flex h-[calc(100dvh-80px)] flex-col overflow-hidden panel"
       >
         <div className="flex items-center justify-between border-b border-white/10 p-4">
           <div>
