@@ -332,6 +332,8 @@ GET      /api/projects/:id/debug        earlier bugs; DELETE /:sessionId removes
 GET      /api/projects/:id/docs         which documents exist and are out of date
 POST     /api/projects/:id/docs/:kind   write: overview, onboarding, api or reference
 PUT      /api/projects/:id/docs/:kind   save an edit; GET reads it
+GET      /api/projects/:id/tests        files that can be tested; /file?path= for one
+POST     /api/projects/:id/tests        write tests for one file
 GET      /api/projects/:id/conversations
 GET      /api/projects/:id/conversations/:conversationId
 DELETE   /api/projects/:id/conversations/:conversationId
@@ -405,6 +407,16 @@ project keeps its latest 20. Pasted text has common key formats removed before i
 Names the AI writes that are nowhere in the project are marked in the text; check the rest before
 publishing. Documents can be edited, copied and downloaded, and show which files changed since they
 were written. Writing again replaces edits.
+
+### Test generation
+
+Choose a file (and, if it is long, which functions). The framework and the place for the new file are
+taken from the project: the nearest `package.json` and existing tests for JavaScript and TypeScript,
+with pytest or unittest, Go, Rust, JUnit and PHPUnit for the others.
+
+Tests are **not run**. CodeMind checks syntax, and for JavaScript and TypeScript that imports
+resolve, imported names are exported and packages are listed. A test can pass these checks and still
+expect the wrong value, so run it and review any failure. Each file costs one AI request.
 
 ### Architecture view
 

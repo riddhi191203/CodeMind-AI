@@ -63,3 +63,6 @@ export const listDocuments = (id) => api.get(`/api/projects/${id}/docs`);
 export const getDocument = (id, kind) => api.get(`/api/projects/${id}/docs/${kind}`);
 export const generateDocument = (id, kind) => api.post(`/api/projects/${id}/docs/${kind}`);
 export const saveDocument = (id, kind, content) => api.put(`/api/projects/${id}/docs/${kind}`, { content });
+export const listTestTargets = (id) => api.get(`/api/projects/${id}/tests`);
+export const getTestTarget = (id, path) => api.get(`/api/projects/${id}/tests/file`, { params: { path } });
+export const writeTests = (id, data) => api.post(`/api/projects/${id}/tests`, data);

@@ -11,6 +11,7 @@ import validate, { reject } from "../../middleware/validate.js";
 import * as assistant from "../ai/controller.js";
 import * as debugging from "../debug/controller.js";
 import * as docs from "../docs/controller.js";
+import * as testing from "../tests/controller.js";
 import { getArchitecture } from "../architecture/controller.js";
 import * as projects from "./controller.js";
 import { LIMITS } from "./limits.js";
@@ -111,5 +112,17 @@ router.put(
   docs.saveDocument
 );
 router.post("/:id/docs/:kind", loadProject, docs.knownKind, aiLimiter, forAi(requireVerified), forAi(dailyLimit("ai")), docs.generateDocument);
+
+router.get("/:id/tests", loadProject, testing.listTargets);
+router.get("/:id/tests/file", loadProject, testing.getTarget);
+router.post(
+  "/:id/tests",
+  requireVerified,
+  loadProject,
+  aiLimiter,
+  validate(z.object({ path: z.string({ error: "Choose a file" }).min(1).max(400), functions: z.array(z.string().max(100)).max(30).optional() })),
+  dailyLimit("ai"),
+  testing.writeTests
+);
 
 export default router;

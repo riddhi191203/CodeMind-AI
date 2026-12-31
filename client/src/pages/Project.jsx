@@ -11,6 +11,7 @@ import DocsPanel from "../components/projects/DocsPanel";
 import FileTree from "../components/projects/FileTree";
 import PullsPanel from "../components/projects/PullsPanel";
 import SearchPanel from "../components/projects/SearchPanel";
+import TestsPanel from "../components/projects/TestsPanel";
 import { useAsk } from "../components/projects/useAsk";
 import MainLayout from "../layouts/MainLayout";
 import { syncProject } from "../services/github.api";
@@ -263,7 +264,7 @@ function ProjectView({ id }) {
       ) : (
         <>
         <div role="group" aria-label="Project view" className="mb-3 flex flex-wrap gap-2">
-          {[["code", "Workspace"], ["debug", "Debug"], ["architecture", "Architecture"], ["docs", "Docs"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
+          {[["code", "Workspace"], ["debug", "Debug"], ["tests", "Tests"], ["architecture", "Architecture"], ["docs", "Docs"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
             <button key={key} type="button" aria-pressed={mode === key} onClick={() => {
               setMode(key);
               if (key === "docs") setDocsOpened(true);
@@ -276,6 +277,7 @@ function ProjectView({ id }) {
         {/* Rebuilt after each upload, since the imports may have changed. */}
         {mode === "architecture" && <ArchitecturePanel key={project?.indexedAt} projectId={id} onOpen={open} />}
         {mode === "pulls" && <PullsPanel projectId={id} />}
+        {mode === "tests" && <TestsPanel projectId={id} indexedAt={project?.indexedAt} onOpen={open} />}
         {docsOpened && (
           <div className={mode === "docs" ? "" : "hidden"}>
             <DocsPanel projectId={id} indexedAt={project?.indexedAt} />
