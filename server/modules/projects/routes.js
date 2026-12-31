@@ -6,12 +6,13 @@ import { z } from "zod";
 import protect from "../../middleware/authMiddleware.js";
 import dailyLimit from "../../middleware/dailyLimit.js";
 import requireVerified from "../../middleware/requireVerified.js";
-import { aiLimiter, uploadLimiter } from "../../middleware/rateLimiters.js";
+import { aiLimiter, runLimiter, uploadLimiter } from "../../middleware/rateLimiters.js";
 import validate, { reject } from "../../middleware/validate.js";
 import * as assistant from "../ai/controller.js";
 import * as debugging from "../debug/controller.js";
 import * as docs from "../docs/controller.js";
 import * as testing from "../tests/controller.js";
+import * as runs from "../runs/controller.js";
 import { getArchitecture } from "../architecture/controller.js";
 import * as projects from "./controller.js";
 import { LIMITS } from "./limits.js";
@@ -123,6 +124,39 @@ router.post(
   validate(z.object({ path: z.string({ error: "Choose a file" }).min(1).max(400), functions: z.array(z.string().max(100)).max(30).optional() })),
   dailyLimit("ai"),
   testing.writeTests
+);
+
+const attemptIndex = z.number({ error: "Invalid request" }).int().min(0).max(debugging.DEBUG_LIMITS.attempts - 1);
+router.post(
+  "/:id/debug/:sessionId/test",
+  requireVerified,
+  loadProject,
+  aiLimiter,
+  validate(z.object({ attempt: attemptIndex })),
+  dailyLimit("ai"),
+  runs.writeBugTest
+);
+
+router.get("/:id/runs", loadProject, runs.listRuns);
+router.get("/:id/runs/setup", loadProject, runs.needsRepository, runs.getSetup);
+router.get("/:id/runs/:runId", loadProject, runs.needsRepository, runs.getRun);
+router.post(
+  "/:id/runs",
+  requireVerified,
+  loadProject,
+  runs.needsRepository,
+  runLimiter,
+  validate(
+    z.discriminatedUnion(
+      "kind",
+      [
+        z.object({ kind: z.literal("tests"), path: z.string().min(1).max(400) }),
+        z.object({ kind: z.literal("fix"), sessionId: z.string().max(40), attempt: attemptIndex }),
+      ],
+      { error: "Invalid request" }
+    )
+  ),
+  runs.startRun
 );
 
 export default router;

@@ -71,6 +71,20 @@ export const downloadZipball = async (fullName, ref, token, maxBytes) => {
   return Buffer.concat(chunks);
 };
 
+export const startWorkflow = async (fullName, file, token, body) => {
+  const response = await send(`${githubConfig().apiUrl}/repos/${fullName}/actions/workflows/${file}/dispatches`, { token, method: "POST", body });
+  await response.body?.cancel();
+};
+
+// Only the end of a log is wanted, so no more than that is held.
+export const jobLog = async (fullName, jobId, token, keep = 200000) => {
+  const response = await send(`${githubConfig().apiUrl}/repos/${fullName}/actions/jobs/${jobId}/logs`, { token, timeout: 60000 });
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const chunk of response.body) text = (text + decoder.decode(chunk, { stream: true })).slice(-keep);
+  return text;
+};
+
 // "owner/name", with nothing that could change the address being called.
 export const isRepoName = (value) =>
   typeof value === "string" && /^[\w.-]+\/[\w.-]+$/.test(value) && !value.split("/").some((part) => /^\.+$/.test(part));

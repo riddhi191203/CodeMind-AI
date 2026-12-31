@@ -19,6 +19,11 @@ export const uploadLimiter = limiter(10, "Too many uploads. Please try again in 
   keyGenerator: (req) => req.user.id,
 });
 
+// Test runs use the user's own GitHub minutes. Must run after `protect`.
+export const runLimiter = limiter(10, "Too many test runs. Please try again in a few minutes.", {
+  keyGenerator: (req) => req.user.id,
+});
+
 // Protects the paid AI and code execution quotas. Must run after `protect`.
 export const aiLimiter = limiter(30, "AI limit reached. Please try again in a few minutes.", {
   keyGenerator: (req) => req.user.id,

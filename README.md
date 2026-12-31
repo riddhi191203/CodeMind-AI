@@ -350,7 +350,7 @@ Projects can be imported from GitHub and follow their default branch. It needs a
 | Request user authorization (OAuth) during installation | On |
 | Webhook URL | `<API address>/api/webhooks/github`, content type JSON |
 | Webhook secret | A long random string |
-| Repository permissions | Contents: read-only, Metadata: read-only, Pull requests: read and write |
+| Repository permissions | Contents: read-only, Metadata: read-only, Pull requests: read and write, Actions: read and write (only for running tests) |
 | Subscribe to events | Push |
 
 Then set the six `GITHUB_*` variables on the API. `GITHUB_PRIVATE_KEY` takes the whole `.pem`
@@ -417,6 +417,16 @@ with pytest or unittest, Go, Rust, JUnit and PHPUnit for the others.
 Tests are **not run**. CodeMind checks syntax, and for JavaScript and TypeScript that imports
 resolve, imported names are exported and packages are listed. A test can pass these checks and still
 expect the wrong value, so run it and review any failure. Each file costs one AI request.
+
+### Running tests
+
+For projects imported from GitHub, with JavaScript, TypeScript (node:test, Jest, Vitest, Mocha) or Python (pytest, unittest) tests. Nothing runs on the CodeMind server: the test is sent to a workflow in your own repository, on your GitHub Actions minutes.
+
+1. Give the GitHub App the **Actions: Read and write** repository permission, and accept it on each installation.
+2. Add `.github/workflows/codemind-tests.yml` to the default branch (the app shows the file and a link that adds it).
+3. Press **Run on GitHub** under a written test, or **Run before and after** under a suggested fix.
+
+A fix is shown as verified only when a test fails without the change and passes with it. The job has a read-only token and no secrets, but it does have network access, so read the test before running it. Running needs write access to the repository. Coverage is not reported.
 
 ### Architecture view
 

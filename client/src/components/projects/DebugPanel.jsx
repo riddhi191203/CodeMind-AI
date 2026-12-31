@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Bug, Copy, Download, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 
+import TestRunner from "./TestRunner";
+import { writeBugTest } from "../../services/runs.api";
 import { debugProject, deleteDebugSession, getDebugSession, listDebugSessions } from "../../services/projects.api";
 
 const message = (error, fallback) => error.response?.data?.message || fallback;
@@ -20,7 +22,50 @@ function Diff({ text }) {
   );
 }
 
-function Attempt({ attempt, number, onOpen }) {
+// A test that shows the bug, run before and after the suggested change.
+function FixCheck({ attempt, index, projectId, sessionId, onResult }) {
+  const [repro, setRepro] = useState(attempt.repro || null);
+  const [writing, setWriting] = useState(false);
+  // Runs of an earlier version of the test say nothing about this one.
+  const [since, setSince] = useState(undefined);
+
+  const write = async () => {
+    try {
+      setWriting(true);
+      const { data } = await writeBugTest(projectId, sessionId, index);
+      setSince(new Date().toISOString());
+      onResult(null);
+      setRepro(data.repro);
+    } catch (error) {
+      toast.error(message(error, "Could not write the test"));
+    } finally {
+      setWriting(false);
+    }
+  };
+
+  return (
+    <section aria-label="Check the fix" className="mt-4 border-t border-white/10 pt-3">
+      <h4 className="text-sm font-semibold text-white">Check the fix with a test</h4>
+      <p className="mt-1 text-sm text-slate-400">A test that fails now and passes with the change verifies it.</p>
+      {repro && (
+        <>
+          <p className="mt-2 break-all font-mono text-xs text-white">{repro.testPath}</p>
+          <pre className="mt-1 max-h-72 overflow-auto rounded-lg bg-black/40 p-3 font-mono text-xs text-slate-200">{repro.code}</pre>
+        </>
+      )}
+      <button type="button" onClick={write} disabled={writing} className="btn btn-secondary mt-3">
+        {writing ? "Writing..." : repro ? "Write another test" : "Write a test for this bug"}
+      </button>
+      {repro && (
+        <TestRunner key={since} projectId={projectId} request={{ kind: "fix", sessionId, attempt: index }} since={since} label="Run before and after on GitHub" onResult={onResult} />
+      )}
+    </section>
+  );
+}
+
+function Attempt({ attempt, number, onOpen, projectId, sessionId, github }) {
+  const [run, setRun] = useState(null);
+  const verified = run?.outcome === "verified";
   const patch = `${attempt.changes.map((change) => change.diff).join("\n")}\n`;
   const found = attempt.frames.filter((frame) => frame.path);
 
@@ -42,7 +87,9 @@ function Attempt({ attempt, number, onOpen }) {
     <article aria-label={`Attempt ${number}`} className="panel p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold text-white">Attempt {number}</h3>
-        <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-200">Suggested, not verified</span>
+        <span className={`rounded-full border px-2 py-0.5 text-xs ${verified ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-amber-400/40 bg-amber-500/10 text-amber-200"}`}>
+          {verified ? "Verified by a test" : "Suggested, not verified"}
+        </span>
         <span className="text-xs text-slate-500">{attempt.confidence} confidence</span>
       </div>
 
@@ -103,11 +150,14 @@ function Attempt({ attempt, number, onOpen }) {
           <button type="button" onClick={download} className="btn btn-secondary"><Download size={15} />Download patch</button>
         </div>
       )}
+      {github && attempt.changes.length > 0 && (
+        <FixCheck attempt={attempt} index={number - 1} projectId={projectId} sessionId={sessionId} onResult={setRun} />
+      )}
     </article>
   );
 }
 
-export default function DebugPanel({ projectId, onOpen }) {
+export default function DebugPanel({ projectId, github, onOpen }) {
   const [sessions, setSessions] = useState([]);
   const [session, setSession] = useState(null);
   const [error, setError] = useState("");
@@ -172,7 +222,7 @@ export default function DebugPanel({ projectId, onOpen }) {
         </div>
       )}
 
-      {session?.attempts.map((attempt, index) => <Attempt key={index} attempt={attempt} number={index + 1} onOpen={onOpen} />)}
+      {session?.attempts.map((attempt, index) => <Attempt key={`${session.id}-${index}`} attempt={attempt} number={index + 1} onOpen={onOpen} projectId={projectId} sessionId={session.id} github={github} />)}
 
       {full ? (
         <p className="text-sm text-slate-400">This bug has had its five attempts. Choose New bug to start again.</p>
@@ -187,7 +237,7 @@ export default function DebugPanel({ projectId, onOpen }) {
             <Bug size={15} />
             {working ? "Analysing..." : "Find the cause"}
           </button>
-          <p className="mt-2 text-xs text-slate-500">The text and the related code are sent to our AI provider, Groq. Your code is not run or changed.</p>
+          <p className="mt-2 text-xs text-slate-500">The text and the related code are sent to our AI provider, Groq. Analysing does not run or change your code.</p>
         </form>
       )}
     </div>

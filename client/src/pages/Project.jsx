@@ -216,7 +216,7 @@ function ProjectView({ id }) {
     <MainLayout>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Link to="/projects" aria-label="All projects" className="btn btn-secondary px-2"><ArrowLeft size={16} /></Link>
-        <select value={id} onChange={(event) => navigate(`/projects/${event.target.value}`)} aria-label="Project" className="field w-auto min-w-0 flex-1 sm:flex-none">
+        <select value={id} onChange={(event) => navigate(`/projects/${event.target.value}`)} aria-label="Project" className="field w-auto min-w-28 flex-1 sm:flex-none">
           {others.length ? (
             others.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)
           ) : (
@@ -280,7 +280,7 @@ function ProjectView({ id }) {
         {/* Rebuilt after each upload, since the imports may have changed. */}
         {mode === "architecture" && <ArchitecturePanel key={project?.indexedAt} projectId={id} onOpen={open} />}
         {mode === "pulls" && <PullsPanel projectId={id} />}
-        {mode === "tests" && <TestsPanel projectId={id} indexedAt={project?.indexedAt} onOpen={open} />}
+        {mode === "tests" && <TestsPanel projectId={id} github={project?.source === "github"} indexedAt={project?.indexedAt} onOpen={open} />}
         {docsOpened && (
           <div className={mode === "docs" ? "" : "hidden"}>
             <DocsPanel projectId={id} indexedAt={project?.indexedAt} />
@@ -288,7 +288,7 @@ function ProjectView({ id }) {
         )}
         {/* Kept while another view shows, so a pasted log isn't lost. */}
         <div className={mode === "debug" ? "" : "hidden"}>
-          <DebugPanel projectId={id} onOpen={open} />
+          <DebugPanel projectId={id} github={project?.source === "github"} onOpen={open} />
         </div>
 
         {/* Hidden rather than removed, so the editor and chat keep their state. */}

@@ -2,12 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, Download, FlaskConical } from "lucide-react";
 import toast from "react-hot-toast";
 
+import TestRunner from "./TestRunner";
 import { getTestTarget, listTestTargets, writeTests } from "../../services/projects.api";
 
 const message = (error, fallback) => error.response?.data?.message || fallback;
 const MARK = { true: ["✓", "text-emerald-300"], false: ["✗", "text-rose-300"], null: ["–", "text-slate-500"] };
 
-function Draft({ draft }) {
+// Only these can be run for you; the rest are copied or downloaded.
+const RUNNABLE = ["node:test", "Jest", "Vitest", "Mocha", "pytest", "unittest"];
+
+function Draft({ draft, projectId, path, github }) {
+  const [run, setRun] = useState(null);
+  const canRun = github && RUNNABLE.includes(draft.framework);
+  const ran = run?.status === "done" && run.outcome !== "error";
   const name = draft.testPath.split("/").at(-1);
   const copy = () => navigator.clipboard.writeText(draft.code).then(() => toast.success("Copied")).catch(() => toast.error("Could not copy"));
 
@@ -24,7 +31,9 @@ function Draft({ draft }) {
     <section aria-label="Written tests" className="mt-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="min-w-0 break-all font-mono text-sm text-white">{draft.testPath}</h3>
-        <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-200">Not run</span>
+        <span className={`rounded-full border px-2 py-0.5 text-xs ${ran && run.outcome === "passed" ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200" : "border-amber-400/40 bg-amber-500/10 text-amber-200"}`}>
+          {ran ? (run.outcome === "passed" ? "Passed on GitHub" : "Failed on GitHub") : "Not run"}
+        </span>
       </div>
       {draft.outOfDate && <p role="status" className="mt-2 text-sm text-amber-200">The source file has changed since these were written.</p>}
       <ul className="mt-2 space-y-1 text-sm">
@@ -41,11 +50,15 @@ function Draft({ draft }) {
         <button type="button" onClick={copy} className="btn btn-secondary"><Copy size={15} />Copy</button>
         <button type="button" onClick={download} className="btn btn-secondary"><Download size={15} />Download</button>
       </div>
+      {canRun && (
+        <TestRunner projectId={projectId} request={{ kind: "tests", path, testPath: draft.testPath }} since={draft.createdAt} label="Run on GitHub" onResult={setRun} />
+      )}
+      {!github && <p className="mt-3 text-xs text-slate-500">To run tests from here, import the project from GitHub.</p>}
     </section>
   );
 }
 
-export default function TestsPanel({ projectId, indexedAt, onOpen }) {
+export default function TestsPanel({ projectId, github, indexedAt, onOpen }) {
   const [files, setFiles] = useState(null);
   const [filter, setFilter] = useState("");
   const [path, setPath] = useState("");
@@ -162,8 +175,8 @@ export default function TestsPanel({ projectId, indexedAt, onOpen }) {
             </button>
             <button type="button" onClick={() => onOpen(target.path)} className="btn btn-secondary">Open file</button>
           </div>
-          <p className="mt-2 text-xs text-slate-500">The code and an example test are sent to our AI provider, Groq. CodeMind does not run the tests: run them yourself, and check any that fail, since the expected value may be wrong.</p>
-          {data.draft && <Draft draft={data.draft} />}
+          <p className="mt-2 text-xs text-slate-500">The code and an example test are sent to our AI provider, Groq. Check any test that fails, since its expected value may be wrong.</p>
+          {data.draft && <Draft key={`${path}-${data.draft.createdAt}`} draft={data.draft} projectId={projectId} path={path} github={github} />}
         </>
       )}
     </div>
