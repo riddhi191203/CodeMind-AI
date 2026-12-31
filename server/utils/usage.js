@@ -68,7 +68,7 @@ export const consume = async (userId, kind) => {
 export const usageFor = async (userId) => {
   const rows = await Usage.find({ scope: userId, day: today() }).lean();
   return Object.fromEntries(
-    ["ai", "run", "upload"].map((kind) => [
+    ["ai", "run"].map((kind) => [
       kind,
       { used: rows.find((row) => row.kind === kind)?.count || 0, limit: limitsFor(kind).user },
     ])

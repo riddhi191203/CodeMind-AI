@@ -9,6 +9,8 @@ import User from "../models/User.js";
 import { passwordProblem } from "../utils/password.js";
 import { isEmailConfigured, sendPasswordResetEmail } from "../utils/email.js";
 import logger from "../utils/logger.js";
+import Project from "../modules/projects/Project.js";
+import { LIMITS } from "../modules/projects/limits.js";
 import { usageFor } from "../utils/usage.js";
 import { hashToken, isVerified, startVerification, VERIFY_LIFETIME_MS } from "../utils/verification.js";
 
@@ -282,7 +284,12 @@ export const resendVerification = async (req, res) => {
 };
 
 export const getUsage = async (req, res) => {
-  res.json({ success: true, usage: await usageFor(req.user.id) });
+  const usage = await usageFor(req.user.id);
+  // How many projects the user has now, not a daily count.
+  if (process.env.ENABLE_PROJECTS === "true") {
+    usage.projects = { used: await Project.countDocuments({ user: req.user.id }), limit: LIMITS.projectsPerUser };
+  }
+  res.json({ success: true, usage });
 };
 
 export const googleOAuthPlaceholder = async (req, res) => {

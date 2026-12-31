@@ -140,6 +140,8 @@ test("daily limits stop one user, then everyone, and don't count failures", asyn
   }
   let usage = (await call("GET", "/api/auth/usage", { token: first.token })).body.usage;
   assert.deepEqual(usage.run, { used: 0, limit: 3 });
+  assert.equal(usage.upload, undefined);
+  assert.equal(usage.projects.limit, 5);
 
   for (let i = 0; i < 3; i++) assert.equal((await consume(first.user.id, "run")).ok, true);
   const mine = await run(first);

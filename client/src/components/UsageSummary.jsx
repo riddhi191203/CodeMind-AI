@@ -5,7 +5,7 @@ import { getUsage } from "../services/auth.api";
 const rows = [
   ["ai", "AI requests"],
   ["run", "Code runs"],
-  ["upload", "Project uploads"],
+  ["projects", "Projects"],
 ];
 
 function UsageSummary() {
@@ -23,7 +23,8 @@ function UsageSummary() {
 
   return (
     <dl className="space-y-3 text-sm">
-      {rows.map(([key, label]) => (
+      {/* A row is shown only when the server reports it. */}
+      {rows.filter(([key]) => usage[key]).map(([key, label]) => (
         <div key={key}>
           <div className="flex justify-between gap-3">
             <dt className="text-slate-300">{label}</dt>

@@ -35,7 +35,8 @@ router.post(
   dailyLimit("upload"),
   controller.importRepository
 );
-router.post("/projects/:id/sync", requireVerified, uploadLimiter, dailyLimit("upload"), controller.syncNow);
+// Syncing calls no AI and replaces files rather than adding them, so only the rate limit applies.
+router.post("/projects/:id/sync", requireVerified, uploadLimiter, controller.syncNow);
 
 const PULLS = "/projects/:id/pulls";
 router.get(PULLS, pulls.loadRepository, pulls.listPulls);

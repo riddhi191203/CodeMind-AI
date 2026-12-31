@@ -102,7 +102,7 @@ function Profile() {
           </form>
         </Section>
 
-        <Section title="Today's usage" description="Daily limits reset at midnight UTC.">
+        <Section title="Usage" description="AI requests and code runs are per day and reset at midnight UTC.">
           <UsageSummary />
         </Section>
 
