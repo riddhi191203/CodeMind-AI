@@ -59,3 +59,7 @@ export const listDebugSessions = (id) => api.get(`/api/projects/${id}/debug`);
 export const getDebugSession = (id, sessionId) => api.get(`/api/projects/${id}/debug/${sessionId}`);
 export const deleteDebugSession = (id, sessionId) => api.delete(`/api/projects/${id}/debug/${sessionId}`);
 export const debugProject = (id, data) => api.post(`/api/projects/${id}/debug`, data);
+export const listDocuments = (id) => api.get(`/api/projects/${id}/docs`);
+export const getDocument = (id, kind) => api.get(`/api/projects/${id}/docs/${kind}`);
+export const generateDocument = (id, kind) => api.post(`/api/projects/${id}/docs/${kind}`);
+export const saveDocument = (id, kind, content) => api.put(`/api/projects/${id}/docs/${kind}`, { content });

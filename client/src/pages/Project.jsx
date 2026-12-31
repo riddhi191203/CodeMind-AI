@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import ArchitecturePanel from "../components/projects/ArchitecturePanel";
 import AskPanel from "../components/projects/AskPanel";
 import DebugPanel from "../components/projects/DebugPanel";
+import DocsPanel from "../components/projects/DocsPanel";
 import FileTree from "../components/projects/FileTree";
 import PullsPanel from "../components/projects/PullsPanel";
 import SearchPanel from "../components/projects/SearchPanel";
@@ -88,6 +89,8 @@ function ProjectView({ id }) {
   const chat = useAsk(id);
   // The code workspace, or the dependency view.
   const [mode, setMode] = useState("code");
+  // The documents are loaded on first use, then kept so edits aren't lost.
+  const [docsOpened, setDocsOpened] = useState(false);
 
   const busy = project?.indexStatus === "queued" || project?.indexStatus === "processing";
 
@@ -260,8 +263,11 @@ function ProjectView({ id }) {
       ) : (
         <>
         <div role="group" aria-label="Project view" className="mb-3 flex flex-wrap gap-2">
-          {[["code", "Workspace"], ["debug", "Debug"], ["architecture", "Architecture"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)} className={`btn ${mode === key ? "btn-primary" : "btn-secondary"}`}>
+          {[["code", "Workspace"], ["debug", "Debug"], ["architecture", "Architecture"], ["docs", "Docs"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={mode === key} onClick={() => {
+              setMode(key);
+              if (key === "docs") setDocsOpened(true);
+            }} className={`btn ${mode === key ? "btn-primary" : "btn-secondary"}`}>
               {label}
             </button>
           ))}
@@ -270,6 +276,11 @@ function ProjectView({ id }) {
         {/* Rebuilt after each upload, since the imports may have changed. */}
         {mode === "architecture" && <ArchitecturePanel key={project?.indexedAt} projectId={id} onOpen={open} />}
         {mode === "pulls" && <PullsPanel projectId={id} />}
+        {docsOpened && (
+          <div className={mode === "docs" ? "" : "hidden"}>
+            <DocsPanel projectId={id} indexedAt={project?.indexedAt} />
+          </div>
+        )}
         {/* Kept while another view shows, so a pasted log isn't lost. */}
         <div className={mode === "debug" ? "" : "hidden"}>
           <DebugPanel projectId={id} onOpen={open} />

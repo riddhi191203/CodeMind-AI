@@ -432,15 +432,18 @@ export const streamChatCompletion = async ({ messages, signal }) =>
   );
 
 // For pull requests and debugging: the caller builds the messages and reads the JSON reply.
-export const completeText = async (messages) => {
+export const completeText = async (messages, { maxTokens = 2500, noteIfCut } = {}) => {
   const completion = await groq.chat.completions.create({
     model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
     reasoning_effort: "low",
     temperature: 0.1,
-    max_completion_tokens: 2500,
+    max_completion_tokens: maxTokens,
     messages,
   });
-  return completion.choices?.[0]?.message?.content || "";
+  const choice = completion.choices?.[0];
+  const content = choice?.message?.content || "";
+  // A reply that ran out of room must not pass for a finished one.
+  return noteIfCut && choice?.finish_reason === "length" ? `${content}\n\n${noteIfCut}` : content;
 };
 
 // Splits the model's reply into the first code block and the notes after it.

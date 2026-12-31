@@ -10,6 +10,7 @@ import { aiLimiter, uploadLimiter } from "../../middleware/rateLimiters.js";
 import validate, { reject } from "../../middleware/validate.js";
 import * as assistant from "../ai/controller.js";
 import * as debugging from "../debug/controller.js";
+import * as docs from "../docs/controller.js";
 import { getArchitecture } from "../architecture/controller.js";
 import * as projects from "./controller.js";
 import { LIMITS } from "./limits.js";
@@ -96,5 +97,19 @@ router.get("/:id/conversations", loadProject, assistant.listConversations);
 router.get("/:id/conversations/:conversationId", loadProject, assistant.getConversation);
 router.delete("/:id/conversations/:conversationId", loadProject, assistant.deleteConversation);
 router.post("/:id/ask", requireVerified, loadProject, aiLimiter, validate(askBody), dailyLimit("ai"), assistant.ask);
+
+// Only the documents the AI writes need a verified address and count against the daily limit.
+const forAi = (middleware) => (req, res, next) => (docs.KINDS[req.params.kind].ask ? middleware(req, res, next) : next());
+
+router.get("/:id/docs", loadProject, docs.listDocuments);
+router.get("/:id/docs/:kind", loadProject, docs.knownKind, docs.getDocument);
+router.put(
+  "/:id/docs/:kind",
+  loadProject,
+  docs.knownKind,
+  validate(z.object({ content: z.string({ error: "Nothing to save" }).max(docs.DOC_LIMITS.content, "The document is too long") })),
+  docs.saveDocument
+);
+router.post("/:id/docs/:kind", loadProject, docs.knownKind, aiLimiter, forAi(requireVerified), forAi(dailyLimit("ai")), docs.generateDocument);
 
 export default router;

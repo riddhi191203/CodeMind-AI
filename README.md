@@ -329,6 +329,9 @@ GET      /api/projects/:id/architecture?depth=   folder graph, cycles, coupling
 POST     /api/projects/:id/ask          streams one JSON event per line
 POST     /api/projects/:id/debug        cause and suggested patch for an error
 GET      /api/projects/:id/debug        earlier bugs; DELETE /:sessionId removes one
+GET      /api/projects/:id/docs         which documents exist and are out of date
+POST     /api/projects/:id/docs/:kind   write: overview, onboarding, api or reference
+PUT      /api/projects/:id/docs/:kind   save an edit; GET reads it
 GET      /api/projects/:id/conversations
 GET      /api/projects/:id/conversations/:conversationId
 DELETE   /api/projects/:id/conversations/:conversationId
@@ -390,6 +393,18 @@ file exactly once, is checked for new syntax errors and is offered as a patch fo
 
 Nothing is run, so every fix is labelled **suggested, not verified**. A bug allows five attempts and a
 project keeps its latest 20. Pasted text has common key formats removed before it is sent or stored.
+
+### Documentation
+
+| Document | How it is made |
+| --- | --- |
+| API routes | From the code, including prefixes added with `app.use`. No AI |
+| Code reference | Functions and classes with their first line. No AI |
+| Overview, Onboarding | One AI request each, from file names, package details, settings, routes and README |
+
+Names the AI writes that are nowhere in the project are marked in the text; check the rest before
+publishing. Documents can be edited, copied and downloaded, and show which files changed since they
+were written. Writing again replaces edits.
 
 ### Architecture view
 
