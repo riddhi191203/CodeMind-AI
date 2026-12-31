@@ -14,6 +14,11 @@ export const apiLimiter = limiter(300, "Too many requests. Please try again late
 
 export const authLimiter = limiter(20, "Too many attempts. Please try again in 15 minutes.");
 
+// Uploads are read into memory and processed, so they are kept few. Must run after `protect`.
+export const uploadLimiter = limiter(10, "Too many uploads. Please try again in a few minutes.", {
+  keyGenerator: (req) => req.user.id,
+});
+
 // Protects the paid AI and code execution quotas. Must run after `protect`.
 export const aiLimiter = limiter(30, "AI limit reached. Please try again in a few minutes.", {
   keyGenerator: (req) => req.user.id,

@@ -12,6 +12,7 @@ import { lazy, Suspense } from "react";
 
 import LandingPage from "./pages/LandingPage";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import { PROJECTS_ENABLED } from "./features";
 
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Translator = lazy(() => import("./pages/Translator"));
@@ -24,6 +25,8 @@ const Register = lazy(() => import("./pages/Register"));
 const Login = lazy(() => import("./pages/Login"));
 const Chat = lazy(() => import("./pages/Chat"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Projects = lazy(() => import("./pages/Projects"));
+const Project = lazy(() => import("./pages/Project"));
 
 const fromModule = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const passwordPages = () => import("./pages/PasswordReset");
@@ -184,6 +187,13 @@ function App() {
               </ProtectedRoute>
             }
           />
+
+          {PROJECTS_ENABLED && (
+            <>
+              <Route path="/projects" element={<ProtectedRoute><Projects /></ProtectedRoute>} />
+              <Route path="/projects/:id" element={<ProtectedRoute><Project /></ProtectedRoute>} />
+            </>
+          )}
 
           {/* Unknown Routes */}
           <Route

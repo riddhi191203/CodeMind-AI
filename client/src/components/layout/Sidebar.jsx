@@ -24,7 +24,7 @@ function SidebarContent({ onCloseMobile }) {
             <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</p>
             <nav aria-label={title} className="space-y-0.5">
               {items.map(([name, Icon, path]) => {
-                const active = pathname === path;
+                const active = pathname === path || pathname.startsWith(`${path}/`);
                 return (
                   <Link
                     key={path}

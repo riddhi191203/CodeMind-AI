@@ -43,6 +43,7 @@ https://github.com/riddhi191203/CodeMind-AI
 - Monaco editor with code execution (JDoodle)
 
 **Workspace**
+- Projects (off by default): upload a ZIP and browse it in Monaco; dependencies, binaries and secret files are left out
 - Dashboard built from your own data: score trend, languages and tools used
 - Report page with a side-by-side code diff
 - Public share links that can be revoked at any time
@@ -178,6 +179,8 @@ CLIENT_URL=http://localhost:5173
 
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
+# Turns on projects. Set VITE_ENABLE_PROJECTS=true for the client too.
+ENABLE_PROJECTS=true
 # Optional: debug, info (default), warn, error or silent
 LOG_LEVEL=info
 
@@ -207,6 +210,7 @@ Create `client/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5000
+VITE_ENABLE_PROJECTS=true
 ```
 
 ```bash
@@ -274,6 +278,26 @@ Longer input is rejected, never cut.
 (the `nextCursor` of the previous page). Without `limit` it returns every report.
 
 `GET /health` returns 200 when the API can reach the database.
+
+---
+
+## Project Routes
+
+Available when `ENABLE_PROJECTS=true`. A project is visible only to its owner.
+
+```txt
+GET      /api/projects
+POST     /api/projects
+GET      /api/projects/:id            status and progress
+PATCH    /api/projects/:id
+DELETE   /api/projects/:id
+POST     /api/projects/:id/upload     ZIP, field name "archive"
+GET      /api/projects/:id/tree
+GET      /api/projects/:id/file?path=
+```
+
+Limits: 5 projects per user; a ZIP of 25 MB; 2,000 source files and 10 MB of text per project;
+200 KB per file. Uploads are processed by a job queue in MongoDB that runs inside the API.
 
 ---
 

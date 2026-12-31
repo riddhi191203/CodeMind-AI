@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 import Review from "../models/Review.js";
+import { removeUserProjects } from "../modules/projects/remove.js";
 import User from "../models/User.js";
 import { passwordProblem } from "../utils/password.js";
 import { isEmailConfigured, sendPasswordResetEmail } from "../utils/email.js";
@@ -155,6 +156,7 @@ export const deleteAccount = async (req, res) => {
   const user = await checkPassword(req.user.id, req.body.password);
   if (!user) return res.status(400).json({ message: "Password is incorrect" });
 
+  await removeUserProjects(user._id);
   await Review.deleteMany({ user: user._id });
   await user.deleteOne();
 

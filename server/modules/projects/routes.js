@@ -1,0 +1,65 @@
+import express from "express";
+import mongoose from "mongoose";
+import multer from "multer";
+import { z } from "zod";
+
+import protect from "../../middleware/authMiddleware.js";
+import { uploadLimiter } from "../../middleware/rateLimiters.js";
+import validate, { reject } from "../../middleware/validate.js";
+import * as projects from "./controller.js";
+import { LIMITS } from "./limits.js";
+import Project from "./Project.js";
+
+const name = z
+  .string({ error: "Name is required" })
+  .trim()
+  .min(1, "Name is required")
+  .max(80, "Name must be at most 80 characters");
+const description = z
+  .string({ error: "Description must be text" })
+  .max(500, "Description must be at most 500 characters")
+  .optional();
+
+// The only way into a project. Someone else's looks the same as a missing one.
+const loadProject = async (req, res, next) => {
+  const { id } = req.params;
+  const project = mongoose.isValidObjectId(id)
+    ? await Project.findOne({ _id: id, user: req.user.id })
+    : null;
+
+  if (!project) return res.status(404).json({ success: false, message: "Project not found" });
+  req.project = project;
+  next();
+};
+
+const zip = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: LIMITS.zipBytes, files: 1, fields: 0 },
+}).single("archive");
+
+const acceptZip = (req, res, next) =>
+  zip(req, res, (error) => {
+    if (!error) return next();
+    reject(
+      res,
+      error.code === "LIMIT_FILE_SIZE"
+        ? `The ZIP must be at most ${LIMITS.zipBytes / 1024 / 1024} MB`
+        : "Upload a single ZIP file"
+    );
+  });
+
+const router = express.Router();
+router.use(protect);
+
+router.get("/", projects.listProjects);
+router.post("/", validate(z.object({ name, description })), projects.createProject);
+
+router.get("/:id", loadProject, projects.getProject);
+router.patch("/:id", loadProject, validate(z.object({ name: name.optional(), description })), projects.updateProject);
+router.delete("/:id", loadProject, projects.deleteProject);
+// Ownership and the rate limit are checked before the file is read into memory.
+router.post("/:id/upload", loadProject, uploadLimiter, acceptZip, projects.uploadArchive);
+router.get("/:id/tree", loadProject, projects.getTree);
+router.get("/:id/file", loadProject, projects.getFile);
+
+export default router;

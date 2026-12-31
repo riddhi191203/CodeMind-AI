@@ -14,7 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import api from "../api/api";
 import MainLayout from "../layouts/MainLayout";
@@ -83,11 +83,13 @@ function ModeButton({ mode, selected, onClick }) {
 }
 
 function Reviewer() {
-  const [code, setCode] = useState("");
+  // Filled in when a file is sent here from a project.
+  const { state } = useLocation();
+  const [code, setCode] = useState(state?.code || "");
   const [review, setReview] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [language, setLanguage] = useState("javascript");
+  const [language, setLanguage] = useState(state?.language || "javascript");
   const [mode, setMode] = useState("review");
   const [file, setFile] = useState(null);
   const [problemStatement, setProblemStatement] = useState("");

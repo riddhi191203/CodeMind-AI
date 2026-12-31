@@ -1,4 +1,5 @@
-import { ArrowLeftRight, Bug, Code2, Gauge, History, LayoutDashboard, MessageSquare, Settings, SquareTerminal, WandSparkles } from "lucide-react";
+import { PROJECTS_ENABLED } from "../../features";
+import { ArrowLeftRight, Bug, Code2, FolderGit2, Gauge, History, LayoutDashboard, MessageSquare, Settings, SquareTerminal, WandSparkles } from "lucide-react";
 
 export const navGroups = [
   ["Overview", [
@@ -14,6 +15,7 @@ export const navGroups = [
     ["AI Chat", MessageSquare, "/chat"],
   ]],
   ["Workspace", [
+    ...(PROJECTS_ENABLED ? [["Projects", FolderGit2, "/projects"]] : []),
     ["Code Editor", SquareTerminal, "/editor"],
     ["Settings", Settings, "/profile"],
   ]],
@@ -21,6 +23,7 @@ export const navGroups = [
 
 export const pageName = (pathname) => {
   if (pathname.startsWith("/report/")) return "Report";
+  if (pathname.startsWith("/projects/")) return "Projects";
   const match = navGroups.flatMap(([, items]) => items).find(([, , path]) => path === pathname);
   return match?.[0] || "Workspace";
 };

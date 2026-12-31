@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import editorRoutes from "./routes/editorRoutes.js";
+import projectRoutes from "./modules/projects/routes.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import requestLogger from "./middleware/requestLogger.js";
 import mongoose from "mongoose";
@@ -46,6 +47,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/review", reviewRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/editor", editorRoutes);
+// Projects stay off until the feature is switched on.
+if (process.env.ENABLE_PROJECTS === "true") app.use("/api/projects", projectRoutes);
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
