@@ -1,3 +1,5 @@
+import Conversation from "../ai/Conversation.js";
+import CodeChunk from "../index/CodeChunk.js";
 import Job from "../jobs/Job.js";
 import { deleteUploads } from "./ingest.js";
 import Project from "./Project.js";
@@ -8,6 +10,8 @@ export const removeProject = async (projectId) => {
   await Project.deleteOne({ _id: projectId });
   await Promise.all([
     ProjectFile.deleteMany({ project: projectId }),
+    CodeChunk.deleteMany({ project: projectId }),
+    Conversation.deleteMany({ project: projectId }),
     Job.deleteMany({ project: projectId }),
     deleteUploads(projectId),
   ]);

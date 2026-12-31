@@ -2,7 +2,9 @@
 import crypto from "crypto";
 import mongoose from "mongoose";
 
+import { indexProject } from "../index/indexer.js";
 import { registerJob } from "../jobs/queue.js";
+import CodeChunk from "../index/CodeChunk.js";
 import Project from "./Project.js";
 import ProjectFile from "./ProjectFile.js";
 import { ArchiveError, readArchive } from "./zip.js";
@@ -52,7 +54,8 @@ const saveFiles = async (project, files) => {
     }
     changes[before ? "changed" : "added"] += 1;
     writes.push({
-      updateOne: { filter: { project, path: file.path }, update: { $set: { ...file, hash } }, upsert: true },
+      // Version 0 marks it for indexing.
+      updateOne: { filter: { project, path: file.path }, update: { $set: { ...file, hash, indexVersion: 0 } }, upsert: true },
     });
   }
 
@@ -79,11 +82,17 @@ const run = async (job, heartbeat) => {
     const buffer = await readUpload(job.payload.upload);
     const { files, bytes, skipped } = await readArchive(buffer, async (done, total) => {
       await heartbeat();
-      await update({ progress: Math.round((done / total) * 80) });
+      await update({ progress: Math.round((done / total) * 40) });
     });
 
-    await update({ progress: 85 });
+    await update({ progress: 45 });
     const changes = await saveFiles(project, files);
+
+    await update({ progress: 55 });
+    await indexProject(project, async (done, total) => {
+      await heartbeat();
+      await update({ progress: 55 + Math.round((done / total) * 40) });
+    });
 
     await update({
       indexStatus: "ready",
@@ -100,7 +109,9 @@ const run = async (job, heartbeat) => {
   }
 
   // The project may have been deleted while this ran.
-  if (!(await Project.exists({ _id: project }))) await ProjectFile.deleteMany({ project });
+  if (!(await Project.exists({ _id: project }))) {
+    await Promise.all([ProjectFile.deleteMany({ project }), CodeChunk.deleteMany({ project })]);
+  }
   await deleteUploads(project);
 };
 

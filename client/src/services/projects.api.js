@@ -1,4 +1,4 @@
-import api from "../api/api";
+import api, { endSession } from "../api/api";
 
 export const listProjects = () => api.get("/api/projects");
 export const createProject = (data) => api.post("/api/projects", data);
@@ -15,4 +15,42 @@ export const uploadArchive = (id, file, onPercent) => {
     headers: { "Content-Type": "multipart/form-data" },
     onUploadProgress: (event) => event.total && onPercent(Math.round((event.loaded / event.total) * 100)),
   });
+};
+
+export const searchProject = (id, q) => api.get(`/api/projects/${id}/search`, { params: { q } });
+export const listConversations = (id) => api.get(`/api/projects/${id}/conversations`);
+export const getConversation = (id, conversationId) => api.get(`/api/projects/${id}/conversations/${conversationId}`);
+export const deleteConversation = (id, conversationId) => api.delete(`/api/projects/${id}/conversations/${conversationId}`);
+
+// The answer arrives as one JSON event per line, so this uses fetch.
+export const askProject = async (id, body, { signal, onEvent }) => {
+  const response = await fetch(`${import.meta.env.VITE_API_URL}/api/projects/${id}/ask`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${localStorage.getItem("codemind-token")}`,
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (response.status === 401) return endSession();
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "The question could not be sent");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    lines.filter(Boolean).forEach((line) => onEvent(JSON.parse(line)));
+  }
 };

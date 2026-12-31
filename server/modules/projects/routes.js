@@ -6,8 +6,9 @@ import { z } from "zod";
 import protect from "../../middleware/authMiddleware.js";
 import dailyLimit from "../../middleware/dailyLimit.js";
 import requireVerified from "../../middleware/requireVerified.js";
-import { uploadLimiter } from "../../middleware/rateLimiters.js";
+import { aiLimiter, uploadLimiter } from "../../middleware/rateLimiters.js";
 import validate, { reject } from "../../middleware/validate.js";
+import * as assistant from "../ai/controller.js";
 import * as projects from "./controller.js";
 import { LIMITS } from "./limits.js";
 import Project from "./Project.js";
@@ -50,6 +51,16 @@ const acceptZip = (req, res, next) =>
     );
   });
 
+const askBody = z.object({
+  question: z
+    .string({ error: "Ask a question" })
+    .trim()
+    .min(1, "Ask a question")
+    .max(assistant.ASK_LIMITS.question, `Questions can be at most ${assistant.ASK_LIMITS.question} characters`),
+  conversationId: z.string().optional(),
+  focusPath: z.string().max(400).optional(),
+});
+
 const router = express.Router();
 router.use(protect);
 
@@ -63,5 +74,10 @@ router.delete("/:id", loadProject, projects.deleteProject);
 router.post("/:id/upload", requireVerified, loadProject, uploadLimiter, dailyLimit("upload"), acceptZip, projects.uploadArchive);
 router.get("/:id/tree", loadProject, projects.getTree);
 router.get("/:id/file", loadProject, projects.getFile);
+router.get("/:id/search", loadProject, assistant.search);
+router.get("/:id/conversations", loadProject, assistant.listConversations);
+router.get("/:id/conversations/:conversationId", loadProject, assistant.getConversation);
+router.delete("/:id/conversations/:conversationId", loadProject, assistant.deleteConversation);
+router.post("/:id/ask", requireVerified, loadProject, aiLimiter, validate(askBody), dailyLimit("ai"), assistant.ask);
 
 export default router;

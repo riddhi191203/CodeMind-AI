@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Code2, Upload } from "lucide-react";
+import { ArrowLeft, Code2, Sparkles, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
+import AskPanel from "../components/projects/AskPanel";
 import FileTree from "../components/projects/FileTree";
+import SearchPanel from "../components/projects/SearchPanel";
+import { useAsk } from "../components/projects/useAsk";
 import MainLayout from "../layouts/MainLayout";
 import { getFile, getProject, getTree, listProjects, uploadArchive } from "../services/projects.api";
 import { languageNames } from "../utils/detectLanguage";
@@ -39,6 +42,28 @@ function ImportSummary({ summary }) {
   );
 }
 
+// The functions in the open file, and the files linked to it.
+function FileOutline({ file, onJump, onOpen }) {
+  const { symbols = [], imports = [], importedBy = [] } = file;
+  if (!symbols.length && !imports.length && !importedBy.length) return null;
+
+  const choose = (label, items, onChoose) =>
+    items.length > 0 && (
+      <select value="" onChange={(event) => onChoose(event.target.value)} aria-label={label} className="field w-auto max-w-48 py-1 text-xs">
+        <option value="" disabled>{label} ({items.length})</option>
+        {items.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+      </select>
+    );
+
+  return (
+    <div className="flex flex-wrap gap-2 border-b border-white/10 px-4 py-2">
+      {choose("Symbols", symbols.map((symbol, index) => [index, `${symbol.name} (${symbol.kind})`]), (index) => onJump(symbols[index]))}
+      {choose("Imports", imports.map((path) => [path, path]), onOpen)}
+      {choose("Imported by", importedBy.map((path) => [path, path]), onOpen)}
+    </div>
+  );
+}
+
 function ProjectView({ id }) {
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
@@ -50,6 +75,13 @@ function ProjectView({ id }) {
   const [error, setError] = useState("");
   // Numbers each file request, so a slow reply to an earlier click is ignored.
   const latest = useRef(0);
+  // Which column shows on narrower screens, and what the left one lists.
+  const [view, setView] = useState("files");
+  const [browse, setBrowse] = useState("files");
+  const [lines, setLines] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const highlight = useRef(null);
+  const chat = useAsk(id);
 
   const busy = project?.indexStatus === "queued" || project?.indexStatus === "processing";
 
@@ -80,8 +112,11 @@ function ProjectView({ id }) {
       .catch((err) => toast.error(message(err, "Failed to load the file list")));
   }, [id, project?.indexedAt]);
 
-  const open = async (path) => {
+  // Opens a file, optionally marking the lines from a citation or search result.
+  const open = async (path, range) => {
     const run = ++latest.current;
+    setView("code");
+    setLines(range ? { path, startLine: range.startLine, endLine: range.endLine } : null);
     setSelected(path);
     try {
       const { data } = await getFile(id, path);
@@ -89,6 +124,25 @@ function ProjectView({ id }) {
     } catch (err) {
       if (run === latest.current) toast.error(message(err, "Could not open the file"));
     }
+  };
+
+  useEffect(() => {
+    if (!editor) return;
+    highlight.current?.clear();
+    if (!lines || file?.path !== lines.path || selected !== lines.path) return;
+
+    highlight.current = editor.createDecorationsCollection([
+      {
+        range: { startLineNumber: lines.startLine, startColumn: 1, endLineNumber: lines.endLine, endColumn: 1 },
+        options: { isWholeLine: true, className: "cited-lines" },
+      },
+    ]);
+    editor.revealLineInCenter(lines.startLine);
+  }, [editor, file, selected, lines, view]);
+
+  const explain = () => {
+    setView("ask");
+    chat.ask(`Explain what ${selected} does and how its main parts work`, selected);
   };
 
   const upload = async (event) => {
@@ -99,6 +153,7 @@ function ProjectView({ id }) {
     if (zip.size > MAX_ZIP_BYTES) return toast.error("The ZIP must be at most 25 MB");
 
     try {
+      setEditor(null);
       setSending(0);
       await uploadArchive(id, zip, setSending);
       // What was open may have changed or gone.
@@ -166,19 +221,46 @@ function ProjectView({ id }) {
       {files.length === 0 ? (
         !busy && (
           <div className="panel p-12 text-center text-sm text-slate-400">
-            Upload a ZIP of your project (25 MB at most). Dependencies, build output, binaries and secret files are left out.
+            Upload a ZIP of your project (25 MB at most). Dependencies, build output, binaries and secret files are left out. When you ask a question or use Explain, the relevant parts of your code are sent to our AI provider, Groq.
           </div>
         )
       ) : (
-        <div className="grid gap-3 lg:h-[calc(100dvh-190px)] lg:grid-cols-[300px_minmax(0,1fr)]">
-          <section aria-label="Files" className="panel flex max-h-80 min-h-0 flex-col overflow-hidden lg:max-h-none">
-            <FileTree files={files} selected={selected} onSelect={open} />
+        <>
+        <div role="tablist" className="mb-3 grid grid-cols-3 gap-2 xl:hidden">
+          {[["files", "Files"], ["code", "Code"], ["ask", "Ask"]].map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`btn ${view === key ? "btn-primary" : "btn-secondary"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid h-[calc(100dvh-240px)] min-h-[420px] gap-3 xl:h-[calc(100dvh-190px)] xl:grid-cols-[260px_minmax(0,1fr)_380px]">
+          <section aria-label="Files" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "files" ? "flex" : "hidden"}`}>
+            <div className="grid grid-cols-2 border-b border-white/10 text-sm">
+              {[["files", "Files"], ["search", "Search"]].map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={browse === key} onClick={() => setBrowse(key)} className={`cursor-pointer py-2 ${browse === key ? "bg-violet-500/15 text-white" : "text-slate-400"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {/* Both stay mounted, so open folders and results are kept. */}
+            <div className={browse === "files" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <FileTree files={files} selected={selected} onSelect={open} />
+            </div>
+            <div className={browse === "search" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <SearchPanel projectId={id} onOpen={open} />
+            </div>
           </section>
 
-          <section aria-label="File contents" className="panel flex h-[70dvh] min-h-0 flex-col overflow-hidden lg:h-auto">
+          <section aria-label="File contents" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "code" ? "flex" : "hidden"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
               <p className="min-w-0 break-all font-mono text-sm text-slate-300">{selected || "Choose a file"}</p>
               {shown && (
+                <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={explain} disabled={busy || chat.asking} className="btn btn-secondary">
+                  <Sparkles size={15} />
+                  Explain
+                </button>
                 <button
                   type="button"
                   onClick={() => navigate("/reviewer", { state: { code: shown.content, language: shown.language } })}
@@ -187,16 +269,19 @@ function ProjectView({ id }) {
                   className="btn btn-secondary"
                 >
                   <Code2 size={15} />
-                  Review this file
+                  Review
                 </button>
+                </div>
               )}
             </div>
+            {shown && <FileOutline file={shown} onJump={(symbol) => open(shown.path, symbol)} onOpen={open} />}
             <div className="min-h-0 flex-1">
               {shown && (
                 <Editor
                   height="100%"
                   theme="vs-dark"
                   path={shown.path}
+                  onMount={setEditor}
                   language={shown.language}
                   value={shown.content}
                   options={{ readOnly: true, minimap: { enabled: false }, scrollBeyondLastLine: false, automaticLayout: true }}
@@ -204,7 +289,12 @@ function ProjectView({ id }) {
               )}
             </div>
           </section>
+
+          <section aria-label="Ask about the code" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "ask" ? "flex" : "hidden"}`}>
+            <AskPanel chat={chat} currentPath={selected} disabled={busy} onOpen={open} />
+          </section>
         </div>
+        </>
       )}
 
       {project?.lastImport && <ImportSummary summary={project.lastImport} />}

@@ -398,6 +398,20 @@ export const buildChatMessages = (history = []) =>
       content: item.content.slice(0, MAX_MESSAGE_CHARS),
     }));
 
+// For questions about a project: the messages, sources included, are built by the caller.
+export const streamAnswer = async ({ messages, signal }) =>
+  groq.chat.completions.create(
+    {
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      reasoning_effort: "low",
+      temperature: 0.1,
+      max_completion_tokens: 2000,
+      stream: true,
+      messages,
+    },
+    { signal }
+  );
+
 export const streamChatCompletion = async ({ messages, signal }) =>
   groq.chat.completions.create(
     {

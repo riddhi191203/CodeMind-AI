@@ -205,6 +205,11 @@ button {
   background-size: 44px 44px;
 }
 
+/* Lines a citation or search result points to, in the Monaco editor. */
+.cited-lines {
+  background: rgba(139, 124, 246, 0.22);
+}
+
 .brand-gradient {
   background: linear-gradient(135deg, #6d6afc 0%, #7c3aed 100%);
 }

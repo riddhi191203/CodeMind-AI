@@ -44,6 +44,7 @@ https://github.com/riddhi191203/CodeMind-AI
 
 **Workspace**
 - Projects (off by default): upload a ZIP and browse it in Monaco; dependencies, binaries and secret files are left out
+- Search a project's code and ask questions about it; answers cite files and lines, and citations are checked
 - Dashboard built from your own data: score trend, languages and tools used
 - Report page with a side-by-side code diff
 - Public share links that can be revoked at any time
@@ -201,7 +202,10 @@ DAILY_RUNS_PER_USER=10
 DAILY_RUNS_TOTAL=200
 DAILY_UPLOADS_PER_USER=10
 DAILY_UPLOADS_TOTAL=50
-MAX_TOTAL_PROJECT_MB=300
+# Source text across all projects; the database uses about 4x this with the search index
+MAX_TOTAL_PROJECT_MB=75
+# How much code is sent with each project question, in characters
+ASK_CONTEXT_CHARS=12000
 ```
 
 ```bash
@@ -311,8 +315,23 @@ PATCH    /api/projects/:id
 DELETE   /api/projects/:id
 POST     /api/projects/:id/upload     ZIP, field name "archive"
 GET      /api/projects/:id/tree
-GET      /api/projects/:id/file?path=
+GET      /api/projects/:id/file?path=   with symbols, imports and importers
+GET      /api/projects/:id/search?q=
+POST     /api/projects/:id/ask          streams one JSON event per line
+GET      /api/projects/:id/conversations
+GET      /api/projects/:id/conversations/:conversationId
+DELETE   /api/projects/:id/conversations/:conversationId
 ```
+
+### How answers are grounded
+
+Files are parsed with Tree-sitter (JavaScript, TypeScript, Python, Java, Go, Rust, PHP, C and C++);
+other text files are searched as plain text. Imports are linked for JavaScript, TypeScript and Python.
+Search matches words in the code, including the parts of `camelCase` names. It does not understand
+synonyms, so questions that use the code's own words work best. The model gets only the retrieved
+pieces; citations to anything else, and file names that don't exist, are flagged.
+
+```txt
 
 Limits: 5 projects per user; a ZIP of 25 MB; 2,000 source files and 10 MB of text per project;
 200 KB per file. Uploads are processed by a job queue in MongoDB that runs inside the API.

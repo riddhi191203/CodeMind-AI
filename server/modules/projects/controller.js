@@ -101,9 +101,11 @@ export const getFile = async (req, res) => {
   if (typeof path !== "string" || !path) return reject(res, "A file path is required");
 
   const file = await ProjectFile.findOne({ project: req.project._id, path })
-    .select("-_id path language size content")
+    .select("-_id path language size content symbols imports")
     .lean();
 
   if (!file) return res.status(404).json({ success: false, message: "File not found" });
-  res.json({ success: true, file });
+
+  const users = await ProjectFile.find({ project: req.project._id, imports: path }).select("-_id path").sort({ path: 1 }).lean();
+  res.json({ success: true, file: { ...file, importedBy: users.map((user) => user.path) } });
 };
