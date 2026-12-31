@@ -279,6 +279,7 @@ function Reviewer() {
                 onChange={(event) => setProblemStatement(event.target.value)}
                 rows={2}
                 aria-label="Notes for the AI"
+                maxLength={2000}
                 placeholder="Optional: anything the AI should focus on"
                 className="resize-none rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm leading-6 text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-violet-400/50"
               />

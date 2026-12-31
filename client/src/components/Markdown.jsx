@@ -32,6 +32,9 @@ const components = {
   code: styled("code", "break-words rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.9em] text-violet-200"),
   a: styled("a", "text-violet-300 underline", { target: "_blank", rel: "noreferrer" }),
   hr: () => <hr className="my-5 border-white/10" />,
+  // Never load images named by AI output or a shared report: the request would
+  // tell a stranger's server who is reading, and could carry data in its address.
+  img: ({ alt }) => <span className="text-slate-500">[image{alt ? `: ${alt}` : ""}]</span>,
   table: (props) => (
     <div className="my-4 overflow-x-auto rounded-lg border border-white/10">
       <Table {...props} />

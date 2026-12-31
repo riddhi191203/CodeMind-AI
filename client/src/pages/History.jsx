@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, GitCompare, Search, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -10,6 +10,8 @@ import MainLayout from "../layouts/MainLayout";
 import Logo from "../components/ui/Logo";
 import { modeLabels } from "../utils/report";
 
+const PAGE_SIZE = 20;
+
 function History() {
   const [reviews, setReviews] = useState([]);
   const [query, setQuery] = useState("");
@@ -18,33 +20,59 @@ function History() {
   const [loading, setLoading] = useState(true);
   const [modeFilter, setModeFilter] = useState("");
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Numbers each search, so a slow reply to an older one is ignored.
+  const latest = useRef(0);
+
+  const fetchPage = (cursor) =>
+    api.get("/api/review/history", {
+      params: {
+        search: query.trim() || undefined,
+        mode: modeFilter || undefined,
+        limit: PAGE_SIZE,
+        cursor,
+      },
+    });
 
   useEffect(() => {
-    const loadReports = async () => {
-      try {
-        const { data } = await api.get("/api/review/history");
-        setReviews(data.reviews || []);
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to load reports");
-      } finally {
-        setLoading(false);
-      }
-    };
+    const run = ++latest.current;
+    // Wait for a pause in typing before searching.
+    const timer = setTimeout(
+      async () => {
+        try {
+          const { data } = await fetchPage();
+          if (run !== latest.current) return;
+          setReviews(data.reviews || []);
+          setNextCursor(data.nextCursor);
+        } catch (error) {
+          if (run === latest.current) toast.error(error.response?.data?.message || "Failed to load reports");
+        } finally {
+          if (run === latest.current) setLoading(false);
+        }
+      },
+      query ? 300 : 0
+    );
 
-    loadReports();
-  }, []);
+    return () => clearTimeout(timer);
+    // fetchPage only reads the two values listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, modeFilter]);
 
-  const filteredReviews = useMemo(
-    () =>
-      reviews.filter(
-        (review) =>
-          (!modeFilter || review.mode === modeFilter || (modeFilter === "bugfix" && review.mode === "fix")) &&
-          `${review.language} ${review.mode} ${review.problemStatement} ${review.code} ${review.review}`
-            .toLowerCase()
-            .includes(query.toLowerCase())
-      ),
-    [query, modeFilter, reviews]
-  );
+  const loadMore = async () => {
+    const run = latest.current;
+    try {
+      setLoadingMore(true);
+      const { data } = await fetchPage(nextCursor);
+      if (run !== latest.current) return;
+      setReviews((items) => [...items, ...data.reviews]);
+      setNextCursor(data.nextCursor);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to load more reports");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const toggleSelected = (id) => {
     setSelected((items) =>
@@ -140,15 +168,15 @@ function History() {
             <div key={item} className="h-56 animate-pulse rounded-3xl bg-white/[0.06]" />
           ))}
         </div>
-      ) : filteredReviews.length === 0 ? (
+      ) : reviews.length === 0 ? (
         <div className="mt-8 panel p-12 text-center">
           <Logo size={40} mono className="mx-auto text-slate-600" />
           <h2 className="mt-5 text-2xl font-black text-white">No reports found</h2>
-          <p className="mt-2 text-slate-500">{reviews.length ? "Try a different search or filter." : "Run a review to build your report history."}</p>
+          <p className="mt-2 text-slate-500">{query || modeFilter ? "Try a different search or filter." : "Run a review to build your report history."}</p>
         </div>
       ) : (
         <div className="mt-8 grid gap-5 lg:grid-cols-2">
-          {filteredReviews.map((review, index) => {
+          {reviews.map((review, index) => {
             const isSelected = selected.includes(review._id);
 
             return (
@@ -156,7 +184,7 @@ function History() {
                 key={review._id}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.03 }}
+                transition={{ delay: (index % PAGE_SIZE) * 0.03 }}
                 className={`overflow-hidden rounded-2xl border bg-[#0e1126] ${
                   isSelected ? "border-indigo-400" : "border-white/10"
                 }`}
@@ -222,6 +250,14 @@ function History() {
               </motion.article>
             );
           })}
+        </div>
+      )}
+
+      {!loading && nextCursor && (
+        <div className="mt-6 flex justify-center">
+          <button type="button" onClick={loadMore} disabled={loadingMore} className="btn btn-secondary">
+            {loadingMore ? "Loading..." : "Load more"}
+          </button>
         </div>
       )}
     </MainLayout>

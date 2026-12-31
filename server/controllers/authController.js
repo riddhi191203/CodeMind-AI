@@ -6,6 +6,7 @@ import Review from "../models/Review.js";
 import User from "../models/User.js";
 import { passwordProblem } from "../utils/password.js";
 import { isEmailConfigured, sendPasswordResetEmail } from "../utils/email.js";
+import logger from "../utils/logger.js";
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, tv: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -59,7 +60,7 @@ export const registerUser = async (req, res) => {
 
     res.status(201).json({ token: signToken(user), user: publicUser(user) });
   } catch (error) {
-    console.error(error);
+    req.log.error({ err: error }, "Registration failed");
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -77,7 +78,7 @@ export const loginUser = async (req, res) => {
 
     res.json({ token: signToken(user), user: publicUser(user) });
   } catch (error) {
-    console.error(error);
+    req.log.error({ err: error }, "Login failed");
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -193,11 +194,12 @@ export const forgotPassword = async (req, res) => {
 
     // Not awaited: response time shouldn't reveal whether the account exists.
     sendPasswordResetEmail({ to: user.email, name: user.name, token }).catch((error) =>
-      console.log("Password reset email failed:", error.message)
+      logger.error({ err: error }, "Password reset email failed")
     );
 
     res.json(reply);
   } catch (error) {
+    req.log.error({ err: error }, "Forgot password failed");
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -230,6 +232,7 @@ export const resetPassword = async (req, res) => {
 
     res.json({ success: true, message: "Password reset successful" });
   } catch (error) {
+    req.log.error({ err: error }, "Password reset failed");
     res.status(500).json({ message: "Server error" });
   }
 };

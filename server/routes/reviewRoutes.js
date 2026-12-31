@@ -23,9 +23,11 @@ import upload from "../middleware/uploadMiddleware.js";
 import protect from "../middleware/authMiddleware.js";
 import validateId from "../middleware/validateId.js";
 import { aiLimiter } from "../middleware/rateLimiters.js";
+import validate from "../middleware/validate.js";
+import { compareBody, reviewBody } from "../validators/schemas.js";
 
 const router = express.Router();
-const ai = [protect, aiLimiter, upload.single("file")];
+const ai = [protect, aiLimiter, upload.single("file"), validate(reviewBody)];
 
 router.get("/languages", getSupportedLanguages);
 router.get("/shared/:shareId", getSharedReview);
@@ -39,7 +41,7 @@ router.post("/translate", protect, aiLimiter, translateCode);
 
 router.get("/history", protect, getReviewHistory);
 router.get("/stats", protect, getReviewStats);
-router.post("/compare", protect, compareReviews);
+router.post("/compare", protect, validate(compareBody), compareReviews);
 router.get("/:id/download", protect, validateId, downloadReview);
 router.post("/:id/share", protect, validateId, shareReview);
 router.delete("/:id/share", protect, validateId, unshareReview);

@@ -52,7 +52,11 @@ export const runCode = async (req, res) => {
       cpuTime: data.cpuTime,
     });
   } catch (error) {
-    console.log(error.response?.data || error.message);
+    // The axios error holds the request, including our credentials: log only the reply.
+    req.log.error(
+      { status: error.response?.status, reply: error.response?.data, reason: error.message },
+      "Code execution failed"
+    );
 
     if (error.response?.status === 429) {
       return res.status(429).json({

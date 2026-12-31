@@ -3,13 +3,16 @@ import crypto from "crypto";
 import Review from "../models/Review.js";
 import {
   generateAIReport,
-  MAX_TRANSLATE_CHARS,
+  MAX_CODE_CHARS,
   MODES,
   stripReportJson,
   SUPPORTED_LANGUAGES,
   translateSource,
 } from "../services/aiService.js";
+import { sendAiError } from "../utils/aiError.js";
 import { escapeRegex, summarizeReviews } from "../utils/stats.js";
+import { reject } from "../middleware/validate.js";
+import { historyQuery } from "../validators/schemas.js";
 
 const getUploadedCode = (req) => req.file?.buffer?.toString("utf-8");
 
@@ -24,25 +27,30 @@ const createReport = async (req, res, mode) => {
     const code = req.body.code || getUploadedCode(req) || "";
     const language = normalizeLanguage(req.body.language);
 
-    if (!code.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Code is required",
-      });
+    if (!code.trim()) return reject(res, "Code is required");
+    if (code.length > MAX_CODE_CHARS) {
+      return reject(res, `Code must be at most ${MAX_CODE_CHARS} characters. Analyze a smaller part.`);
     }
 
     const problemStatement =
       req.body.problemStatement || req.body.prompt || "";
 
-    const { content, report } = await generateAIReport({
-      mode,
-      code,
-      language,
-      problemStatement,
-      errorMessage: req.body.errorMessage,
-      stackTrace: req.body.stackTrace,
-      options: req.body.options || {},
-    });
+    let generated;
+    try {
+      generated = await generateAIReport({
+        mode,
+        code,
+        language,
+        problemStatement,
+        errorMessage: req.body.errorMessage,
+        stackTrace: req.body.stackTrace,
+        options: req.body.options || {},
+      });
+    } catch (error) {
+      return sendAiError(req, res, error, "The AI service could not process this request. Please try again.");
+    }
+
+    const { content, report } = generated;
 
     const savedReview = await Review.create({
       user: req.user.id,
@@ -66,11 +74,8 @@ const createReport = async (req, res, mode) => {
       data: savedReview,
     });
   } catch (error) {
-    console.error(error);
-    res.status(502).json({
-      success: false,
-      message: "The AI service could not process this request. Please try again.",
-    });
+    req.log.error({ err: error }, "Could not save the report");
+    res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -89,14 +94,13 @@ export const formatCode = (req, res) => createReport(req, res, "format");
 export const translateCode = async (req, res) => {
   const { code, language, targetLanguage } = req.body;
   const supported = (value) => SUPPORTED_LANGUAGES.includes(value);
-  const reject = (message) => res.status(400).json({ success: false, message });
 
-  if (typeof code !== "string" || !code.trim()) return reject("Code is required");
-  if (!supported(language) || !supported(targetLanguage)) return reject("Unsupported language");
-  if (language === targetLanguage) return reject("Choose two different languages");
+  if (typeof code !== "string" || !code.trim()) return reject(res, "Code is required");
+  if (!supported(language) || !supported(targetLanguage)) return reject(res, "Unsupported language");
+  if (language === targetLanguage) return reject(res, "Choose two different languages");
   // Truncating would silently drop part of the program.
-  if (code.length > MAX_TRANSLATE_CHARS) {
-    return reject(`Code must be at most ${MAX_TRANSLATE_CHARS} characters to translate`);
+  if (code.length > MAX_CODE_CHARS) {
+    return reject(res, `Code must be at most ${MAX_CODE_CHARS} characters to translate`);
   }
 
   try {
@@ -117,8 +121,7 @@ export const translateCode = async (req, res) => {
 
     res.json({ success: true, translatedCode: result.code, notes: result.notes, reviewId: saved._id });
   } catch (error) {
-    console.error(error.message);
-    res.status(502).json({ success: false, message: "Translation failed. Please try again." });
+    sendAiError(req, res, error, "Translation failed. Please try again.");
   }
 };
 
@@ -135,31 +138,52 @@ export const getSupportedLanguages = (req, res) => {
 };
 
 export const getReviewHistory = async (req, res) => {
+  const query = historyQuery.safeParse(req.query);
+  if (!query.success) return reject(res, query.error.issues[0].message);
+
   try {
-    const { search, language, mode } = req.query;
+    const { search, language, mode, limit, cursor } = query.data;
     const filter = { user: req.user.id };
+    const conditions = [];
 
-    if (language) filter.language = normalizeLanguage(String(language));
-    if (mode) filter.mode = String(mode);
+    if (language) filter.language = normalizeLanguage(language);
+    // Reports saved by older versions used "fix".
+    if (mode) filter.mode = mode === "bugfix" ? { $in: ["bugfix", "fix"] } : mode;
     if (search) {
-      const pattern = new RegExp(escapeRegex(String(search).slice(0, 100)), "i");
-      filter.$or = [
-        { language: pattern },
-        { mode: pattern },
-        { problemStatement: pattern },
-        { review: pattern },
-      ];
+      const pattern = new RegExp(escapeRegex(search.slice(0, 100)), "i");
+      conditions.push({
+        $or: ["language", "mode", "problemStatement", "code", "review"].map((field) => ({
+          [field]: pattern,
+        })),
+      });
     }
+    if (cursor) {
+      conditions.push({
+        $or: [
+          { createdAt: { $lt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, _id: { $lt: cursor.id } },
+        ],
+      });
+    }
+    if (conditions.length) filter.$and = conditions;
 
-    const reviews = (await Review.find(filter).sort({ createdAt: -1 })).map(withoutReportJson);
+    let find = Review.find(filter).sort({ createdAt: -1, _id: -1 });
+    // One extra row shows whether there is another page. No limit returns everything.
+    if (limit) find = find.limit(limit + 1);
+
+    const rows = await find;
+    const reviews = (limit ? rows.slice(0, limit) : rows).map(withoutReportJson);
+    const last = reviews.at(-1);
 
     res.status(200).json({
       success: true,
       count: reviews.length,
       reviews,
+      nextCursor:
+        limit && rows.length > limit ? `${last.createdAt.toISOString()}_${last._id}` : null,
     });
   } catch (error) {
-    console.error(error);
+    req.log.error({ err: error }, "Could not load history");
     res.status(500).json({
       success: false,
       message: "Server error",
@@ -276,14 +300,14 @@ export const compareReviews = async (req, res) => {
           id: base._id,
           language: base.language,
           mode: base.mode,
-          qualityScore: base.report?.qualityScore || null,
+          qualityScore: base.report?.qualityScore ?? null,
           createdAt: base.createdAt,
         },
         target: {
           id: target._id,
           language: target.language,
           mode: target.mode,
-          qualityScore: target.report?.qualityScore || null,
+          qualityScore: target.report?.qualityScore ?? null,
           createdAt: target.createdAt,
         },
         scoreDelta:

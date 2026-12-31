@@ -6,6 +6,8 @@ const upload = multer({
   storage,
   limits: {
     fileSize: 1024 * 1024,
+    files: 1,
+    fields: 10,
   },
   fileFilter: (req, file, cb) => {
     const allowedExtensions = /\.(js|jsx|ts|tsx|py|java|cpp|c|go|rs|php|txt)$/i;

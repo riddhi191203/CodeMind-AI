@@ -148,11 +148,11 @@ function ErrorSolver() {
           <LanguageSelect value={language} onChange={setLanguage} />
           <label className="mt-6 block">
             <span className="mb-2 block text-sm font-bold text-slate-200">Error message</span>
-            <textarea rows={3} value={errorMessage} onChange={(event) => setErrorMessage(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
+            <textarea rows={3} maxLength={4000} value={errorMessage} onChange={(event) => setErrorMessage(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
           </label>
           <label className="mt-6 block">
             <span className="mb-2 block text-sm font-bold text-slate-200">Stack trace</span>
-            <textarea rows={5} value={stackTrace} onChange={(event) => setStackTrace(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
+            <textarea rows={5} maxLength={8000} value={stackTrace} onChange={(event) => setStackTrace(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0e20] px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
           </label>
           <label className="mt-6 block">
             <span className="mb-2 block text-sm font-bold text-slate-200">Source code</span>

@@ -7,12 +7,15 @@ import reviewRoutes from "./routes/reviewRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import editorRoutes from "./routes/editorRoutes.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
+import requestLogger from "./middleware/requestLogger.js";
+import mongoose from "mongoose";
 
 const app = express();
 
 // Behind Render's proxy: rate limit by the visitor's IP, not the proxy's.
 app.set("trust proxy", 1);
 
+app.use(requestLogger);
 app.use(helmet());
 app.use(
   cors({
@@ -20,9 +23,20 @@ app.use(
     credentials: true,
   })
 );
+// For uptime checks, so it sits before the rate limit.
+app.get("/health", (req, res) => {
+  const up = mongoose.connection.readyState === 1;
+  res.status(up ? 200 : 503).json({ status: up ? "ok" : "database unavailable" });
+});
+
 app.use(apiLimiter);
 app.use(express.json({ limit: "200kb" }));
 app.use(express.urlencoded({ extended: true }));
+// Express leaves the body undefined when a request has none.
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 
 app.get("/", (req, res) => {
   res.json({ message: "CodeMind AI Server Running" });
@@ -38,7 +52,7 @@ app.use((err, req, res, next) => {
 
   // Upload and body-parser errors are the client's fault; anything else is ours.
   const status = err.status || (err.name === "MulterError" ? 400 : 500);
-  if (status >= 500) console.error(err);
+  if (status >= 500) req.log.error({ err }, "Unhandled error");
 
   res.status(status).json({
     success: false,

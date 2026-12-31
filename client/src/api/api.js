@@ -14,6 +14,13 @@ const api = axios.create({
   timeout: 120000,
 });
 
+// The token is no longer valid: forget it and ask the user to sign in again.
+export const endSession = () => {
+  localStorage.removeItem("codemind-user");
+  localStorage.removeItem("codemind-token");
+  window.location.href = "/login";
+};
+
 // Request Interceptor
 api.interceptors.request.use(
   (config) => {
@@ -49,17 +56,7 @@ api.interceptors.response.use(
       error.response
         ?.status === 401
     ) {
-      localStorage.removeItem(
-        "codemind-user"
-      );
-
-      localStorage.removeItem(
-        "codemind-token"
-      );
-
-      // Redirect to Login
-      window.location.href =
-        "/login";
+      endSession();
     }
 
     // Network Error

@@ -1,4 +1,5 @@
 import { buildChatMessages, streamChatCompletion } from "../services/aiService.js";
+import { sendAiError } from "../utils/aiError.js";
 
 export const sendMessage = async (req, res) => {
   // `message` is the older single-question form of this request.
@@ -29,8 +30,10 @@ export const sendMessage = async (req, res) => {
   } catch (error) {
     if (abort.signal.aborted) return;
 
-    console.error(error.message);
-    if (res.headersSent) return res.destroy();
-    res.status(502).json({ message: "The AI service is unavailable. Please try again." });
+    if (res.headersSent) {
+      req.log.error({ err: error }, "Chat stream failed");
+      return res.destroy();
+    }
+    sendAiError(req, res, error, "The AI service is unavailable. Please try again.");
   }
 };

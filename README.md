@@ -52,7 +52,9 @@ https://github.com/riddhi191203/CodeMind-AI
 - Password policy, bcrypt hashing and one-time emailed reset links
 - Changing or resetting a password signs out every other session
 - Per-user rate limits on AI and code execution, stricter limits on sign-in
-- Input validation on auth routes; shared reports never expose the owner
+- Input validation and size limits on every write route; shared reports never expose the owner
+- Content-Security-Policy on the frontend; images named in AI output are never loaded
+- Structured logs that leave out tokens, query strings and reset links
 - Account deletion removes all of the user's reports
 
 ---
@@ -176,6 +178,8 @@ CLIENT_URL=http://localhost:5173
 
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
+# Optional: debug, info (default), warn, error or silent
+LOG_LEVEL=info
 
 # Code execution (https://www.jdoodle.com/compiler-api)
 JDOODLE_CLIENT_ID=your_client_id
@@ -256,6 +260,23 @@ GET      /api/review/shared/:shareId   (public)
 
 ---
 
+## Limits
+
+| Input | Maximum |
+|---|---|
+| Code to analyze or translate | 14,000 characters |
+| Code to run | 50,000 characters |
+| Notes / error message / stack trace | 2,000 / 4,000 / 8,000 characters |
+
+Longer input is rejected, never cut.
+
+`GET /api/review/history` accepts `search`, `mode`, `language`, `limit` (1-50) and `cursor`
+(the `nextCursor` of the previous page). Without `limit` it returns every report.
+
+`GET /health` returns 200 when the API can reach the database.
+
+---
+
 ## Chat Route
 
 ```txt
@@ -271,6 +292,11 @@ POST   /api/chat
 | Frontend | Vercel | Root `client`, set `VITE_API_URL` to the API address |
 | API | Render | Root `server`, start `npm start`, set the server variables above with `CLIENT_URL` as the frontend address |
 | Database | MongoDB Atlas | Used through `MONGO_URI` |
+
+---
+
+If the API address changes, update `connect-src` in `client/vercel.json` as well,
+or the browser will block the requests.
 
 ---
 

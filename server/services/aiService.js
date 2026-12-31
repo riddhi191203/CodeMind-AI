@@ -1,10 +1,14 @@
 import dotenv from "dotenv";
 import Groq from "groq-sdk";
 
+import logger from "../utils/logger.js";
+
 dotenv.config();
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
+  // Below the client's own 120 s timeout, so the user gets a clear message.
+  timeout: 90000,
 });
 
 export const SUPPORTED_LANGUAGES = [
@@ -19,7 +23,9 @@ export const SUPPORTED_LANGUAGES = [
   "php",
 ];
 
-const MAX_CODE_CHARS = 14000;
+// Longer input is rejected, never cut: the model is asked to return the whole
+// program, so a cut program would come back looking like a complete one.
+export const MAX_CODE_CHARS = 14000;
 
 // Each mode decides what the report says, which rewritten code it may return
 // (`codeField`) and whether the code gets a quality score.
@@ -178,7 +184,7 @@ AFTER THE REPORT, RETURN STRICT VALID JSON:
 SOURCE CODE:
 
 \`\`\`${normalizeLanguage(language)}
-${code.slice(0, MAX_CODE_CHARS)}
+${code}
 \`\`\`
 `;
 };
@@ -247,7 +253,7 @@ export const parseReportJson = (content = "") => {
   try {
     return sanitizeReport(JSON.parse(content.slice(start, content.lastIndexOf("}") + 1)));
   } catch (error) {
-    console.error("JSON Parse Error:", error.message);
+    logger.warn({ reason: error.message }, "Could not parse the model's report");
     return {};
   }
 };
@@ -284,7 +290,7 @@ export const applyMode = (report, mode) => {
   return result;
 };
 
-const cleanMarkdown = (
+export const cleanMarkdown = (
   content = ""
 ) => {
   return stripReportJson(content)
@@ -308,19 +314,9 @@ const cleanMarkdown = (
     // Remove the heading that introduced the JSON block
     .replace(/^#{1,6}[^\n]*JSON (Report|Output|Summary)[^\n]*$/gim, "")
 
-    // Remove placeholders
+    // Remove placeholder lines. The same words inside a sentence are kept.
     .replace(
-      /Provided above/gi,
-      ""
-    )
-
-    .replace(
-      /See above/gi,
-      ""
-    )
-
-    .replace(
-      /Same code/gi,
+      /^[ \t]*[([*_]*(provided above|see above|same code)[.\])*_]*[ \t]*$/gim,
       ""
     )
 
@@ -420,8 +416,6 @@ export const streamChatCompletion = async ({ messages, signal }) =>
     },
     { signal }
   );
-
-export const MAX_TRANSLATE_CHARS = MAX_CODE_CHARS;
 
 // Splits the model's reply into the first code block and the notes after it.
 export const parseTranslation = (content = "") => {

@@ -5,6 +5,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 
 process.env.GROQ_API_KEY ||= "test-key";
 process.env.JWT_SECRET = "test-secret";
+process.env.LOG_LEVEL = "silent";
 
 const { default: app } = await import("../app.js");
 const { default: Review } = await import("../models/Review.js");

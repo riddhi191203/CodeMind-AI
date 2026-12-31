@@ -3,6 +3,7 @@ import { Send, Square, Trash2, User } from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
+import { endSession } from "../api/api";
 import Markdown from "../components/Markdown";
 import Logo from "../components/ui/Logo";
 import MainLayout from "../layouts/MainLayout";
@@ -61,9 +62,12 @@ function Chat() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("codemind-token")}`,
         },
-        body: JSON.stringify({ messages: history }),
+        // The server only reads the latest 12, and long chats would exceed its size limit.
+        body: JSON.stringify({ messages: history.slice(-12) }),
         signal: controller.signal,
       });
+
+      if (response.status === 401) return endSession();
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
