@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import yazl from "yazl";
 
-Object.assign(process.env, { LOG_LEVEL: "silent", JWT_SECRET: "test-secret", ENABLE_PROJECTS: "true" });
+Object.assign(process.env, { LOG_LEVEL: "silent", JWT_SECRET: "test-secret", ENABLE_PROJECTS: "true", BREVO_API_KEY: "" });
 process.env.GROQ_API_KEY ||= "test-key";
 
 const { default: app } = await import("../app.js");

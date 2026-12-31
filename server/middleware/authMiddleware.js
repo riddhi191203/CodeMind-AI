@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 
 import User from "../models/User.js";
+import { isVerified } from "../utils/verification.js";
 
 const unauthorized = (res) => res.status(401).json({ message: "Unauthorized" });
 
@@ -16,10 +17,10 @@ const protect = async (req, res, next) => {
   }
 
   // A password change or account deletion ends every session issued before it.
-  const user = await User.findById(decoded.id).select("tokenVersion").lean();
+  const user = await User.findById(decoded.id).select("tokenVersion emailVerified").lean();
   if (!user || (user.tokenVersion || 0) !== (decoded.tv || 0)) return unauthorized(res);
 
-  req.user = { id: decoded.id };
+  req.user = { id: decoded.id, verified: isVerified(user) };
   next();
 };
 

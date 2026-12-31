@@ -5,11 +5,14 @@ import {
   deleteAccount,
   forgotPassword,
   getProfile,
+  getUsage,
   googleOAuthPlaceholder,
   loginUser,
   registerUser,
+  resendVerification,
   resetPassword,
   updateProfile,
+  verifyEmail,
 } from "../controllers/authController.js";
 
 import { authLimiter } from "../middleware/rateLimiters.js";
@@ -22,6 +25,9 @@ router.post("/login", authLimiter, loginUser);
 router.post("/google", googleOAuthPlaceholder);
 router.post("/forgot-password", authLimiter, forgotPassword);
 router.put("/reset-password/:token", authLimiter, resetPassword);
+router.post("/verify-email", authLimiter, verifyEmail);
+router.post("/resend-verification", protect, authLimiter, resendVerification);
+router.get("/usage", protect, getUsage);
 router.get("/profile", protect, getProfile);
 router.put("/profile", protect, updateProfile);
 

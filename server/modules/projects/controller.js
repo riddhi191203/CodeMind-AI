@@ -53,8 +53,18 @@ export const deleteProject = async (req, res) => {
   res.json({ success: true });
 };
 
+// Stops uploads before projects fill the database.
+const storageFull = async () => {
+  const [row] = await Project.aggregate([{ $group: { _id: null, bytes: { $sum: "$totalBytes" } } }]);
+  const cap = Number(process.env.MAX_TOTAL_PROJECT_MB || LIMITS.totalStoredMb) * 1024 * 1024;
+  return (row?.bytes || 0) >= cap;
+};
+
 export const uploadArchive = async (req, res) => {
   if (!req.file) return reject(res, "Choose a ZIP file to upload");
+  if (await storageFull()) {
+    return res.status(507).json({ success: false, message: "Project storage is full. Uploads are paused for now." });
+  }
 
   // Claims the project in one step, so two uploads can't run at once.
   const previous = await Project.findOneAndUpdate(

@@ -8,6 +8,8 @@ import User from "../models/User.js";
 import { passwordProblem } from "../utils/password.js";
 import { isEmailConfigured, sendPasswordResetEmail } from "../utils/email.js";
 import logger from "../utils/logger.js";
+import { usageFor } from "../utils/usage.js";
+import { hashToken, isVerified, startVerification, VERIFY_LIFETIME_MS } from "../utils/verification.js";
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, tv: user.tokenVersion || 0 }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -20,6 +22,7 @@ const publicUser = (user) => ({
   bio: user.bio,
   role: user.role,
   provider: user.provider,
+  emailVerified: isVerified(user),
   createdAt: user.createdAt,
 });
 
@@ -57,7 +60,11 @@ export const registerUser = async (req, res) => {
       name,
       email,
       password: await bcrypt.hash(password, 10),
+      // Only asked for when there is a way to send the link.
+      ...(isEmailConfigured() && { emailVerified: false }),
     });
+
+    if (isEmailConfigured()) await startVerification(user);
 
     res.status(201).json({ token: signToken(user), user: publicUser(user) });
   } catch (error) {
@@ -163,8 +170,6 @@ export const deleteAccount = async (req, res) => {
   res.json({ message: "Account deleted" });
 };
 
-const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
-
 export const forgotPassword = async (req, res) => {
   try {
     const email = text(req.body.email).toLowerCase();
@@ -222,8 +227,9 @@ export const resetPassword = async (req, res) => {
         resetPasswordExpires: { $gt: new Date() },
       },
       {
-        $set: { password: hashedPassword },
-        $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
+        // Using an emailed link also proves the address is theirs.
+        $set: { password: hashedPassword, emailVerified: true },
+        $unset: { resetPasswordToken: 1, resetPasswordExpires: 1, verifyToken: 1, verifyExpires: 1 },
         $inc: { tokenVersion: 1 },
       }
     );
@@ -237,6 +243,44 @@ export const resetPassword = async (req, res) => {
     req.log.error({ err: error }, "Password reset failed");
     res.status(500).json({ message: "Server error" });
   }
+};
+
+export const verifyEmail = async (req, res) => {
+  const token = text(req.body.token);
+
+  const user = token
+    ? await User.findOneAndUpdate(
+        { verifyToken: hashToken(token), verifyExpires: { $gt: new Date() } },
+        { $set: { emailVerified: true }, $unset: { verifyToken: 1, verifyExpires: 1 } }
+      )
+    : null;
+
+  if (!user) {
+    return res.status(400).json({ message: "This link is invalid or has expired" });
+  }
+
+  res.json({ success: true, message: "Email confirmed" });
+};
+
+export const resendVerification = async (req, res) => {
+  const user = await User.findById(req.user.id);
+
+  if (isVerified(user)) return res.json({ success: true, message: "Your email is already confirmed" });
+
+  // One email per minute.
+  if (user.verifyExpires > Date.now() + VERIFY_LIFETIME_MS - 60 * 1000) {
+    return res.status(429).json({ message: "A link was just sent. Wait a minute before asking again." });
+  }
+
+  if (!(await startVerification(user))) {
+    return res.status(429).json({ message: "No more emails can be sent today. Try again tomorrow." });
+  }
+
+  res.json({ success: true, message: "A new link is on its way" });
+};
+
+export const getUsage = async (req, res) => {
+  res.json({ success: true, usage: await usageFor(req.user.id) });
 };
 
 export const googleOAuthPlaceholder = async (req, res) => {

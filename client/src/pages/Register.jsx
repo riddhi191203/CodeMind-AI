@@ -24,7 +24,7 @@ function Register() {
       setLoading(true);
       const { data } = await api.post("/api/auth/register", { name, email, password });
       login(data.user, data.token);
-      toast.success("Your workspace is ready");
+      toast.success(data.user.emailVerified === false ? "Check your email to confirm your account" : "Your workspace is ready");
       navigate("/dashboard");
     } catch (error) {
       toast.error(error.response?.data?.message || "Something went wrong");

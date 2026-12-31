@@ -4,6 +4,8 @@ import multer from "multer";
 import { z } from "zod";
 
 import protect from "../../middleware/authMiddleware.js";
+import dailyLimit from "../../middleware/dailyLimit.js";
+import requireVerified from "../../middleware/requireVerified.js";
 import { uploadLimiter } from "../../middleware/rateLimiters.js";
 import validate, { reject } from "../../middleware/validate.js";
 import * as projects from "./controller.js";
@@ -52,13 +54,13 @@ const router = express.Router();
 router.use(protect);
 
 router.get("/", projects.listProjects);
-router.post("/", validate(z.object({ name, description })), projects.createProject);
+router.post("/", requireVerified, validate(z.object({ name, description })), projects.createProject);
 
 router.get("/:id", loadProject, projects.getProject);
 router.patch("/:id", loadProject, validate(z.object({ name: name.optional(), description })), projects.updateProject);
 router.delete("/:id", loadProject, projects.deleteProject);
 // Ownership and the rate limit are checked before the file is read into memory.
-router.post("/:id/upload", loadProject, uploadLimiter, acceptZip, projects.uploadArchive);
+router.post("/:id/upload", requireVerified, loadProject, uploadLimiter, dailyLimit("upload"), acceptZip, projects.uploadArchive);
 router.get("/:id/tree", loadProject, projects.getTree);
 router.get("/:id/file", loadProject, projects.getFile);
 

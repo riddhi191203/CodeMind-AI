@@ -51,6 +51,8 @@ https://github.com/riddhi191203/CodeMind-AI
 
 **Security**
 - Password policy, bcrypt hashing and one-time emailed reset links
+- New accounts confirm their email before using AI, code running or uploads
+- Daily limits per user and for the whole app
 - Changing or resetting a password signs out every other session
 - Per-user rate limits on AI and code execution, stricter limits on sign-in
 - Input validation and size limits on every write route; shared reports never expose the owner
@@ -191,6 +193,15 @@ JDOODLE_CLIENT_SECRET=your_client_secret
 # Password reset emails (https://www.brevo.com)
 BREVO_API_KEY=your_brevo_api_key
 EMAIL_FROM=your_verified_sender@example.com
+
+# Optional daily limits (defaults shown) and the cap on all stored project text
+DAILY_AI_PER_USER=25
+DAILY_AI_TOTAL=200
+DAILY_RUNS_PER_USER=10
+DAILY_RUNS_TOTAL=200
+DAILY_UPLOADS_PER_USER=10
+DAILY_UPLOADS_TOTAL=50
+MAX_TOTAL_PROJECT_MB=300
 ```
 
 ```bash
@@ -232,7 +243,14 @@ POST   /api/auth/forgot-password
 PUT    /api/auth/reset-password/:token
 PUT    /api/auth/password
 DELETE /api/auth/account
+POST   /api/auth/verify-email
+POST   /api/auth/resend-verification
+GET    /api/auth/usage
 ```
+
+Email confirmation is required only when `BREVO_API_KEY`, `EMAIL_FROM` and `CLIENT_URL`
+are all set. Accounts created before it existed stay confirmed.
+Daily limits count successful requests and reset at midnight UTC.
 
 ---
 

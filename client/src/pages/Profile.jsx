@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 
 import api from "../api/api";
 import PageHeader from "../components/ui/PageHeader";
+import UsageSummary from "../components/UsageSummary";
 import PasswordInput from "../components/ui/PasswordInput";
 import { AuthContext } from "../context/auth-context";
 import MainLayout from "../layouts/MainLayout";
@@ -99,6 +100,10 @@ function Profile() {
               {busy === "profile" ? "Saving..." : "Save changes"}
             </button>
           </form>
+        </Section>
+
+        <Section title="Today's usage" description="Daily limits reset at midnight UTC.">
+          <UsageSummary />
         </Section>
 
         <Section title="Password" description="Changing it signs you out on every other device.">

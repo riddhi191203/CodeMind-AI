@@ -45,6 +45,13 @@ const userSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // Absent on accounts created before verification existed.
+    emailVerified: Boolean,
+
+    verifyToken: String,
+
+    verifyExpires: Date,
+
     resetPasswordToken: String,
 
     resetPasswordExpires: Date,

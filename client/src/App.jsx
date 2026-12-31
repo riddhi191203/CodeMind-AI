@@ -25,6 +25,7 @@ const Register = lazy(() => import("./pages/Register"));
 const Login = lazy(() => import("./pages/Login"));
 const Chat = lazy(() => import("./pages/Chat"));
 const Profile = lazy(() => import("./pages/Profile"));
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
 const Projects = lazy(() => import("./pages/Projects"));
 const Project = lazy(() => import("./pages/Project"));
 
@@ -87,6 +88,7 @@ function App() {
           />
 
           <Route path="/share/:shareId" element={<SharedReport />} />
+          <Route path="/verify-email/:token" element={<VerifyEmail />} />
 
           {/* Protected Routes */}
           <Route

@@ -7,4 +7,6 @@ export const LIMITS = {
   fileBytes: 200 * 1024,
   projectBytes: 10 * 1024 * 1024,
   skippedSamples: 50,
+  // All projects together. MAX_TOTAL_PROJECT_MB overrides it.
+  totalStoredMb: 300,
 };
