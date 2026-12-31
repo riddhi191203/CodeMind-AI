@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Code2, Sparkles, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
+import ArchitecturePanel from "../components/projects/ArchitecturePanel";
 import AskPanel from "../components/projects/AskPanel";
 import FileTree from "../components/projects/FileTree";
 import SearchPanel from "../components/projects/SearchPanel";
@@ -82,6 +83,8 @@ function ProjectView({ id }) {
   const [editor, setEditor] = useState(null);
   const highlight = useRef(null);
   const chat = useAsk(id);
+  // The code workspace, or the dependency view.
+  const [mode, setMode] = useState("code");
 
   const busy = project?.indexStatus === "queued" || project?.indexStatus === "processing";
 
@@ -115,6 +118,7 @@ function ProjectView({ id }) {
   // Opens a file, optionally marking the lines from a citation or search result.
   const open = async (path, range) => {
     const run = ++latest.current;
+    setMode("code");
     setView("code");
     setLines(range ? { path, startLine: range.startLine, endLine: range.endLine } : null);
     setSelected(path);
@@ -226,6 +230,19 @@ function ProjectView({ id }) {
         )
       ) : (
         <>
+        <div role="group" aria-label="Project view" className="mb-3 flex gap-2">
+          {[["code", "Workspace"], ["architecture", "Architecture"]].map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)} className={`btn ${mode === key ? "btn-primary" : "btn-secondary"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/* Rebuilt after each upload, since the imports may have changed. */}
+        {mode === "architecture" && <ArchitecturePanel key={project?.indexedAt} projectId={id} onOpen={open} />}
+
+        {/* Hidden rather than removed, so the editor and chat keep their state. */}
+        <div className={mode === "code" ? "" : "hidden"}>
         <div role="tablist" className="mb-3 grid grid-cols-3 gap-2 xl:hidden">
           {[["files", "Files"], ["code", "Code"], ["ask", "Ask"]].map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className={`btn ${view === key ? "btn-primary" : "btn-secondary"}`}>
@@ -234,7 +251,7 @@ function ProjectView({ id }) {
           ))}
         </div>
 
-        <div className="grid h-[calc(100dvh-240px)] min-h-[420px] gap-3 xl:h-[calc(100dvh-190px)] xl:grid-cols-[260px_minmax(0,1fr)_380px]">
+        <div className="grid h-[calc(100dvh-240px)] min-h-[420px] gap-3 xl:h-[calc(100dvh-240px)] xl:grid-cols-[260px_minmax(0,1fr)_380px]">
           <section aria-label="Files" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "files" ? "flex" : "hidden"}`}>
             <div className="grid grid-cols-2 border-b border-white/10 text-sm">
               {[["files", "Files"], ["search", "Search"]].map(([key, label]) => (
@@ -293,6 +310,7 @@ function ProjectView({ id }) {
           <section aria-label="Ask about the code" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "ask" ? "flex" : "hidden"}`}>
             <AskPanel chat={chat} currentPath={selected} disabled={busy} onOpen={open} />
           </section>
+        </div>
         </div>
         </>
       )}

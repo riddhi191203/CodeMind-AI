@@ -50,6 +50,14 @@ export const resolveImports = (from, language, specifiers, paths) => {
     language === "python" ? resolvePython : language === "javascript" || language === "typescript" ? resolveJavaScript : null;
   if (!resolve) return [];
 
-  const found = specifiers.map((specifier) => resolve(from, specifier, paths));
+  const found = specifiers.map((specifier) => {
+    // "from . import cart" also lists "." itself. When the name after it is a file,
+    // that file is the dependency; counting the package too would invent a cycle.
+    const namesAModule =
+      language === "python" &&
+      /^\.+$/.test(specifier) &&
+      specifiers.some((other) => other !== specifier && other.startsWith(specifier) && other[specifier.length] !== "." && resolve(from, other, paths));
+    return namesAModule ? null : resolve(from, specifier, paths);
+  });
   return [...new Set(found.filter((path) => path && path !== from))];
 };

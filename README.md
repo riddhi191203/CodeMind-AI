@@ -317,11 +317,19 @@ POST     /api/projects/:id/upload     ZIP, field name "archive"
 GET      /api/projects/:id/tree
 GET      /api/projects/:id/file?path=   with symbols, imports and importers
 GET      /api/projects/:id/search?q=
+GET      /api/projects/:id/architecture?depth=   folder graph, cycles, coupling
 POST     /api/projects/:id/ask          streams one JSON event per line
 GET      /api/projects/:id/conversations
 GET      /api/projects/:id/conversations/:conversationId
 DELETE   /api/projects/:id/conversations/:conversationId
 ```
+
+### Architecture view
+
+Built from the same imports, with no AI calls: a diagram of which folders import which (also
+copyable as Mermaid), circular imports with one example loop each, and the most connected files.
+Only JavaScript, TypeScript and Python imports are followed. Type-only and on-demand imports count,
+so a reported cycle may not cause a problem when the code runs.
 
 ### How answers are grounded
 

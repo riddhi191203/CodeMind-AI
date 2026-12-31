@@ -17,6 +17,7 @@ export const uploadArchive = (id, file, onPercent) => {
   });
 };
 
+export const getArchitecture = (id, depth) => api.get(`/api/projects/${id}/architecture`, { params: depth ? { depth } : {} });
 export const searchProject = (id, q) => api.get(`/api/projects/${id}/search`, { params: { q } });
 export const listConversations = (id) => api.get(`/api/projects/${id}/conversations`);
 export const getConversation = (id, conversationId) => api.get(`/api/projects/${id}/conversations/${conversationId}`);
