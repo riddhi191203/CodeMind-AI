@@ -126,6 +126,23 @@ const inspectPython = (node, specifiers) => {
 export const grammarFor = (path, language) =>
   /\.[jt]sx$/i.test(path) && language === "typescript" ? "tsx" : language;
 
+// How many broken or missing pieces the parser finds; null for other languages.
+export const countSyntaxErrors = async (path, language, content) => {
+  const config = GRAMMARS[grammarFor(path, language)];
+  if (!config) return null;
+
+  const tree = (await parserFor(config[0])).parse(content);
+  let count = 0;
+  const stack = [tree.rootNode];
+  while (stack.length) {
+    const node = stack.pop();
+    if (node.type === "ERROR" || node.isMissing) count += 1;
+    if (node.hasError) for (let i = 0; i < node.childCount; i++) stack.push(node.child(i));
+  }
+  tree.delete();
+  return count;
+};
+
 // Symbols and import specifiers. Unsupported languages give empty lists.
 export const analyzeSource = async (path, language, content) => {
   const config = GRAMMARS[grammarFor(path, language)];

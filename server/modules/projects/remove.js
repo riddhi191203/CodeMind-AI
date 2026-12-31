@@ -1,4 +1,5 @@
 import Conversation from "../ai/Conversation.js";
+import DebugSession from "../debug/DebugSession.js";
 import PullReview from "../github/PullReview.js";
 import CodeChunk from "../index/CodeChunk.js";
 import Job from "../jobs/Job.js";
@@ -14,6 +15,7 @@ export const removeProject = async (projectId) => {
     CodeChunk.deleteMany({ project: projectId }),
     Conversation.deleteMany({ project: projectId }),
     PullReview.deleteMany({ project: projectId }),
+    DebugSession.deleteMany({ project: projectId }),
     Job.deleteMany({ project: projectId }),
     deleteUploads(projectId),
   ]);

@@ -327,6 +327,8 @@ GET      /api/projects/:id/file?path=   with symbols, imports and importers
 GET      /api/projects/:id/search?q=
 GET      /api/projects/:id/architecture?depth=   folder graph, cycles, coupling
 POST     /api/projects/:id/ask          streams one JSON event per line
+POST     /api/projects/:id/debug        cause and suggested patch for an error
+GET      /api/projects/:id/debug        earlier bugs; DELETE /:sessionId removes one
 GET      /api/projects/:id/conversations
 GET      /api/projects/:id/conversations/:conversationId
 DELETE   /api/projects/:id/conversations/:conversationId
@@ -379,6 +381,15 @@ request for changes, and posting needs write access to the repository.
   is reached; files left out are listed.
 - A comment is kept only if it can be tied to a line in the diff.
 - If the pull request changes after the draft, it has to be reviewed again before posting.
+
+### Debugging
+
+Paste an error, stack trace or log. The files and lines it names are matched to the project without
+AI, repeated log errors are grouped, and the AI suggests a cause and edits. Each edit must match the
+file exactly once, is checked for new syntax errors and is offered as a patch for `git apply`.
+
+Nothing is run, so every fix is labelled **suggested, not verified**. A bug allows five attempts and a
+project keeps its latest 20. Pasted text has common key formats removed before it is sent or stored.
 
 ### Architecture view
 

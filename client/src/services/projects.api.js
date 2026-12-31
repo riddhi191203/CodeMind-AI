@@ -55,3 +55,7 @@ export const askProject = async (id, body, { signal, onEvent }) => {
     lines.filter(Boolean).forEach((line) => onEvent(JSON.parse(line)));
   }
 };
+export const listDebugSessions = (id) => api.get(`/api/projects/${id}/debug`);
+export const getDebugSession = (id, sessionId) => api.get(`/api/projects/${id}/debug/${sessionId}`);
+export const deleteDebugSession = (id, sessionId) => api.delete(`/api/projects/${id}/debug/${sessionId}`);
+export const debugProject = (id, data) => api.post(`/api/projects/${id}/debug`, data);

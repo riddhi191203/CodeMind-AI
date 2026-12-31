@@ -431,8 +431,8 @@ export const streamChatCompletion = async ({ messages, signal }) =>
     { signal }
   );
 
-// For pull requests: the caller builds the messages and reads the JSON reply.
-export const reviewDiff = async (messages) => {
+// For pull requests and debugging: the caller builds the messages and reads the JSON reply.
+export const completeText = async (messages) => {
   const completion = await groq.chat.completions.create({
     model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
     reasoning_effort: "low",

@@ -9,6 +9,7 @@ import requireVerified from "../../middleware/requireVerified.js";
 import { aiLimiter, uploadLimiter } from "../../middleware/rateLimiters.js";
 import validate, { reject } from "../../middleware/validate.js";
 import * as assistant from "../ai/controller.js";
+import * as debugging from "../debug/controller.js";
 import { getArchitecture } from "../architecture/controller.js";
 import * as projects from "./controller.js";
 import { LIMITS } from "./limits.js";
@@ -62,6 +63,16 @@ const askBody = z.object({
   focusPath: z.string().max(400).optional(),
 });
 
+const debugBody = z.object({
+  error: z
+    .string({ error: "Paste the error" })
+    .trim()
+    .min(1, "Paste the error")
+    .max(debugging.DEBUG_LIMITS.error, `The text can be at most ${debugging.DEBUG_LIMITS.error} characters`),
+  expected: z.string().max(debugging.DEBUG_LIMITS.expected).optional(),
+  sessionId: z.string().optional(),
+});
+
 const router = express.Router();
 router.use(protect);
 
@@ -77,6 +88,10 @@ router.get("/:id/tree", loadProject, projects.getTree);
 router.get("/:id/file", loadProject, projects.getFile);
 router.get("/:id/architecture", loadProject, getArchitecture);
 router.get("/:id/search", loadProject, assistant.search);
+router.get("/:id/debug", loadProject, debugging.listSessions);
+router.get("/:id/debug/:sessionId", loadProject, debugging.getSession);
+router.delete("/:id/debug/:sessionId", loadProject, debugging.deleteSession);
+router.post("/:id/debug", requireVerified, loadProject, aiLimiter, validate(debugBody), dailyLimit("ai"), debugging.debug);
 router.get("/:id/conversations", loadProject, assistant.listConversations);
 router.get("/:id/conversations/:conversationId", loadProject, assistant.getConversation);
 router.delete("/:id/conversations/:conversationId", loadProject, assistant.deleteConversation);

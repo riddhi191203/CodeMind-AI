@@ -1,5 +1,5 @@
 // Turns a pull request's diff into a draft review.
-import { reviewDiff } from "../../services/aiService.js";
+import { completeText } from "../../services/aiService.js";
 import { redactSecrets, skipReason } from "../projects/filters.js";
 import { anchorLine, numbered, parsePatch } from "./diff.js";
 
@@ -111,7 +111,7 @@ export const toDraft = (data, included) => {
 };
 
 export const writeReview = async ({ title, included }) => {
-  const reply = await reviewDiff([
+  const reply = await completeText([
     { role: "system", content: SYSTEM },
     { role: "user", content: `Pull request: ${title.slice(0, 200)}\n\n${included.map((file) => file.text).join("\n\n")}` },
   ]);
