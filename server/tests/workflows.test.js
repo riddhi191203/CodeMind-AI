@@ -193,6 +193,7 @@ test("code runs through the execution service, and its quota error is passed on"
   const run = () => call("POST", "/api/editor/run", { token, body: { code: "print('hi')", language: "python" } });
 
   const ok = await run();
+  const sent = post.mock.calls[0].arguments[1];
   post.mock.mockImplementation(async () => {
     throw Object.assign(new Error("limit"), { response: { status: 429 } });
   });
@@ -200,6 +201,7 @@ test("code runs through the execution service, and its quota error is passed on"
   post.mock.restore();
 
   assert.equal(ok.body.output, "hi");
+  assert.deepEqual([sent.language, sent.versionIndex], ["python3", "6"]);
   assert.equal(limited.status, 429);
 });
 

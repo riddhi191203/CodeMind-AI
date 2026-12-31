@@ -1,14 +1,16 @@
 import axios from "axios";
 
-const LANGUAGE_MAP = {
-  javascript: "nodejs",
-  python: "python3",
-  java: "java",
-  cpp: "cpp17",
-  c: "c",
-  go: "go",
-  rust: "rust",
-  php: "php",
+// JDoodle's name for each language, and the number of its newest version there.
+// https://www.jdoodle.com/docs/compiler-apis/supported-languages-versions/
+const RUNTIMES = {
+  javascript: { language: "nodejs", versionIndex: "7" }, // Node 25.8.1
+  python: { language: "python3", versionIndex: "6" }, // Python 3.14.3
+  java: { language: "java", versionIndex: "6" }, // JDK 26.0.2
+  cpp: { language: "cpp17", versionIndex: "3" }, // GCC 15.2.1
+  c: { language: "c", versionIndex: "7" }, // GCC 15.2.1
+  go: { language: "go", versionIndex: "6" }, // Go 1.26.1
+  rust: { language: "rust", versionIndex: "6" }, // Rust 1.94.0
+  php: { language: "php", versionIndex: "6" }, // PHP 8.5.4
 };
 
 export const runCode = async (req, res) => {
@@ -18,7 +20,7 @@ export const runCode = async (req, res) => {
     return res.status(400).json({ success: false, message: "Code is required" });
   }
 
-  if (!Object.hasOwn(LANGUAGE_MAP, language)) {
+  if (!Object.hasOwn(RUNTIMES, language)) {
     return res.status(400).json({
       success: false,
       message: `Running ${language} is not supported yet`,
@@ -39,8 +41,7 @@ export const runCode = async (req, res) => {
         clientId: process.env.JDOODLE_CLIENT_ID,
         clientSecret: process.env.JDOODLE_CLIENT_SECRET,
         script: code,
-        language: LANGUAGE_MAP[language],
-        versionIndex: "0",
+        ...RUNTIMES[language],
       },
       { timeout: 20000 }
     );
