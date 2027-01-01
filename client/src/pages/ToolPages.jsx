@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import toast from "react-hot-toast";
-import { Bug, Gauge, Play, Terminal, Send, WandSparkles } from "lucide-react";
+import { Bug, Gauge, Moon, Play, Sun, Terminal, Send, WandSparkles } from "lucide-react";
 
 import api from "../api/api";
 import MainLayout from "../layouts/MainLayout";
@@ -12,6 +12,8 @@ import { detectLanguage, languageNames } from "../utils/detectLanguage";
 import PageHeader from "../components/ui/PageHeader";
 import BigOChart from "../components/charts/BigOChart";
 import SnippetSaver from "../components/SnippetSaver";
+import Resizer from "../components/ui/Resizer";
+import { useStored } from "../utils/useStored";
 import { getEditorPrefs, saveEditorPrefs } from "../utils/editorPrefs";
 
 const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
@@ -294,6 +296,7 @@ function CodeEditor() {
 
   const [prefs, setPrefs] = useState(getEditorPrefs);
   const theme = prefs.theme;
+  const [outputWidth, setOutputWidth] = useStored("codemind-output-width", 380);
 
   const [code, setCode] =
     useState(opened?.code ?? starters.JavaScript);
@@ -377,142 +380,68 @@ function CodeEditor() {
 
   return (
     <MainLayout>
+      <PageHeader title="Code Editor" />
 
-      {/* HEADER */}
-
-      <PageHeader title="Code Editor" subtitle="Write and run code in the browser.">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <select value={language} onChange={(e) => changeLanguage(e.target.value)} aria-label="Language" className="field w-auto">
+          {runnable.map(([name, id]) => (
+            <option key={id} value={id}>{name}</option>
+          ))}
+          {/* A saved snippet can be in a language that can't be run. */}
+          {!runnableIds.includes(language) && <option value={language}>{languageNames[language]}</option>}
+        </select>
+        <button type="button" onClick={() => setPrefs(saveEditorPrefs({ theme: theme === "vs-dark" ? "light" : "vs-dark" }))} aria-label={`Editor theme: ${theme === "vs-dark" ? "dark" : "light"}`} className="btn btn-secondary">
+          {theme === "vs-dark" ? <Moon size={15} /> : <Sun size={15} />}
+        </button>
+        <span className="text-xs text-subtle">{lineCount} {lineCount === 1 ? "line" : "lines"}</span>
+        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+          <SnippetSaver opened={opened} language={language} code={code} />
+        </div>
         <button type="button" onClick={runCode} disabled={loading} className="btn btn-primary">
-          <Play size={16} />
+          <Play size={15} />
           {loading ? "Running..." : "Run code"}
         </button>
-      </PageHeader>
-
-      {/* MAIN GRID */}
-
-      <div className="grid grid-cols-1 gap-7 xl:grid-cols-[1.2fr_0.8fr]">
-
-        {/* LEFT PANEL */}
-
-        <div className="panel p-5">
-
-          {/* TOP BAR */}
-
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-
-            <select
-              value={language}
-              onChange={(e) => changeLanguage(e.target.value)}
-              aria-label="Language"
-              className="h-11 rounded-xl border border-white/10 bg-raised px-4 text-white outline-none"
-            >
-
-              {runnable.map(([name, id]) => (
-                <option key={id} value={id}>{name}</option>
-              ))}
-              {/* A saved snippet can be in a language that can't be run. */}
-              {!runnableIds.includes(language) && <option value={language}>{languageNames[language]}</option>}
-
-            </select>
-
-            <div className="flex items-center gap-3">
-
-              <button
-                onClick={() => setPrefs(saveEditorPrefs({ theme: theme === "vs-dark" ? "light" : "vs-dark" }))}
-                className="rounded-xl border border-white/10 bg-raised px-4 py-2 text-white"
-              >
-                {theme ===
-                "vs-dark"
-                  ? "Dark"
-                  : "Light"}
-              </button>
-
-              <span className="rounded-xl bg-raised px-4 py-2 text-slate-400">
-                {lineCount} {lineCount === 1 ? "line" : "lines"}
-              </span>
-
-            </div>
-
-          </div>
-
-          <SnippetSaver opened={opened} language={language} code={code} />
-
-          {/* MONACO EDITOR */}
-
-          <div className="h-[400px] sm:h-[500px] lg:h-[600px] xl:h-[700px] overflow-hidden rounded-2xl border border-white/10">
-
-            <Editor
-              height="100%"
-              onMount={handleMount}
-              language={language}
-              theme={theme}
-              value={code}
-              onChange={(value) =>
-                setCode(
-                  value || ""
-                )
-              }
-              options={{
-                fontSize: prefs.fontSize,
-
-                minimap: {
-                  enabled: false,
-                },
-
-                wordWrap: prefs.wordWrap,
-
-                scrollBeyondLastLine: false,
-
-                automaticLayout: true,
-
-                padding: {
-                  top: 16,
-                },
-              }}
-            />
-
-          </div>
-
-        </div>
-
-        {/* RIGHT PANEL */}
-
-        <div className="panel p-5">
-
-          <div className="mb-5 flex items-center gap-3 border-b border-white/10 pb-4">
-
-            <Terminal className="text-emerald-400" />
-
-            <h2 className="text-xl font-bold text-white">
-              Console Output
-            </h2>
-
-          </div>
-
-          <div className="h-[250px] sm:h-[350px] lg:h-[450px] xl:h-[700px] overflow-auto rounded-2xl bg-black p-5 font-mono text-sm text-emerald-300">
-
-            {loading ? (
-
-              <div className="flex h-full items-center justify-center">
-
-                Running code...
-
-              </div>
-
-            ) : (
-
-              <pre data-testid="console-output" className="whitespace-pre-wrap">
-                {output ||
-                  "Run code to see output"}
-              </pre>
-
-            )}
-
-          </div>
-
-        </div>
-
       </div>
 
+      <div
+        style={{ "--output": `${outputWidth}px` }}
+        className="flex flex-col gap-3 xl:h-[calc(100dvh-128px)] xl:min-h-[420px] xl:flex-row xl:gap-0"
+      >
+        <section aria-label="Your code" className="panel h-[60vh] min-w-0 overflow-hidden py-px xl:h-auto xl:flex-1">
+          <Editor
+            height="100%"
+            onMount={handleMount}
+            language={language}
+            theme={theme}
+            value={code}
+            onChange={(value) => setCode(value || "")}
+            options={{
+              fontSize: prefs.fontSize,
+              minimap: { enabled: false },
+              wordWrap: prefs.wordWrap,
+              scrollBeyondLastLine: false,
+              automaticLayout: true,
+              padding: { top: 12 },
+            }}
+          />
+        </section>
+
+        <Resizer label="Resize the console" edge="right" width={outputWidth} onChange={setOutputWidth} min={260} max={900} className="hidden xl:flex" />
+
+        <section aria-label="Console output" className="panel flex h-60 min-w-0 flex-col overflow-hidden xl:h-auto xl:w-[var(--output)] xl:max-w-[60%] xl:shrink-0">
+          <h2 className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs font-semibold text-muted">
+            <Terminal size={14} />
+            Console
+          </h2>
+          <div className="min-h-0 flex-1 overflow-auto bg-canvas p-3 font-mono text-[13px] text-fg">
+            {loading ? (
+              <p role="status" className="text-muted">Running code...</p>
+            ) : (
+              <pre data-testid="console-output" className="whitespace-pre-wrap break-words">{output || "Run code to see output"}</pre>
+            )}
+          </div>
+        </section>
+      </div>
     </MainLayout>
   );
 }

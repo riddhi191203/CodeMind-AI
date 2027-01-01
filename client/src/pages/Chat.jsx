@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Send, Square, Trash2, User } from "lucide-react";
-import { motion } from "framer-motion";
-import toast from "react-hot-toast";
+import { RotateCcw, Send, Square, Trash2 } from "lucide-react";
 
 import { endSession } from "../api/api";
 import Markdown from "../components/Markdown";
-import Logo from "../components/ui/Logo";
+import ErrorState from "../components/ui/ErrorState";
+import PageHeader from "../components/ui/PageHeader";
 import MainLayout from "../layouts/MainLayout";
 
 const starters = [
@@ -18,6 +17,7 @@ function Chat() {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const scrollRef = useRef(null);
   // Follow new text only while the reader is already at the bottom.
   const followRef = useRef(true);
@@ -37,17 +37,21 @@ function Chat() {
     followRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   };
 
-  const sendMessage = async (text = message) => {
+  const sendMessage = (text = message) => {
     const question = text.trim();
     if (!question || loading) return;
-
+    setMessage("");
     // The whole conversation goes along so follow-up questions make sense.
-    const history = [...messages, { role: "user", content: question }];
+    respond([...messages, { role: "user", content: question }]);
+  };
+
+  // Also used to retry, with the same history.
+  const respond = async (history) => {
     const showAnswer = (content) => setMessages([...history, { role: "ai", content }]);
 
     followRef.current = true;
     setMessages(history);
-    setMessage("");
+    setError("");
     setLoading(true);
 
     const controller = new AbortController();
@@ -89,7 +93,7 @@ function Chat() {
         }, 80);
       }
     } catch (error) {
-      if (error.name !== "AbortError") toast.error(error.message);
+      if (error.name !== "AbortError") setError(error.message);
     } finally {
       clearTimeout(timer);
       // Show whatever arrived, including after Stop.
@@ -98,47 +102,35 @@ function Chat() {
     }
   };
 
+  const newChat = () => {
+    setMessages([]);
+    setError("");
+  };
+
+  // The history without whatever arrived of a failed answer.
+  const unanswered = () => (messages.at(-1)?.role === "ai" ? messages.slice(0, -1) : messages);
+
   return (
     <MainLayout>
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex h-[calc(100dvh-80px)] flex-col overflow-hidden panel"
-      >
-        <div className="flex items-center justify-between border-b border-white/10 p-4">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-white">AI Chat Assistant</h1>
-            <p className="mt-1 text-sm text-slate-400">Follow-up questions keep the context.</p>
-          </div>
+      <PageHeader title="Assistant" />
 
-          <button
-            type="button"
-            onClick={() => setMessages([])}
-            disabled={loading || !messages.length}
-            className="btn btn-secondary shrink-0 whitespace-nowrap"
-          >
-            <Trash2 size={16} />
+      <section className="panel flex h-[calc(100dvh-80px)] min-h-[360px] flex-col overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
+          <p className="truncate text-xs text-muted">Follow-up questions keep the context. Chats are not saved.</p>
+          <button type="button" onClick={newChat} disabled={loading || !messages.length} className="btn btn-secondary shrink-0">
+            <Trash2 size={15} />
             New chat
           </button>
         </div>
 
-        <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-auto bg-canvas px-4 py-6 [scrollbar-gutter:stable]">
+        <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-auto bg-canvas px-4 py-4 [scrollbar-gutter:stable]">
           {messages.length === 0 && (
-            <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/15">
-                <Logo size={32} />
-              </div>
-              <h2 className="mt-5 text-2xl font-semibold text-white">
-                Start a conversation
-              </h2>
-              <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-                Ask about debugging, DSA, optimization, architecture, or
-                interview preparation.
-              </p>
-              <div className="mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
+            <div className="flex min-h-full flex-col items-center justify-center text-center">
+              <h2 className="text-base font-semibold text-fg">Start a conversation</h2>
+              <p className="mt-1 max-w-md text-sm text-muted">Ask about debugging, DSA, optimization, architecture or interview preparation.</p>
+              <div className="mt-4 flex max-w-2xl flex-wrap justify-center gap-2">
                 {starters.map((starter) => (
-                  <button key={starter} type="button" onClick={() => sendMessage(starter)} className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/10">
-                    <Logo size={14} mono className="mr-2 align-[-2px] text-indigo-300" />
+                  <button key={starter} type="button" onClick={() => sendMessage(starter)} className="btn btn-secondary h-auto whitespace-normal">
                     {starter}
                   </button>
                 ))}
@@ -146,94 +138,65 @@ function Chat() {
             </div>
           )}
 
-          <div className="mx-auto max-w-4xl space-y-5">
+          <div className="mx-auto max-w-3xl space-y-4">
             {messages.map((msg, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={`flex ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                <div
-                  className={`flex min-w-0 max-w-[85%] gap-3 ${
-                    msg.role === "user" ? "flex-row-reverse" : "w-full"
-                  }`}
-                >
-                  <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                      msg.role === "user"
-                        ? "bg-violet-600 text-white"
-                        : "bg-white/[0.07] text-slate-300"
-                    }`}
-                  >
-                    {msg.role === "user" ? <User size={17} /> : <Logo size={18} />}
-                  </div>
-
-                  <div
-                    className={`min-w-0 rounded-2xl border px-4 py-3 text-sm leading-6 shadow-lg ${
-                      msg.role === "user"
-                        ? "border-violet-400/30 bg-violet-600 text-white"
-                        : "flex-1 border-white/10 bg-white/[0.06] text-slate-200"
-                    }`}
-                  >
-                    <div data-testid={`message-${msg.role}`}>
-                      {msg.role === "user" ? (
-                        <p className="whitespace-pre-wrap break-words">{msg.content}</p>
-                      ) : (
-                        <Markdown streaming={loading && index === messages.length - 1}>
-                          {msg.content}
-                        </Markdown>
-                      )}
-                    </div>
-                  </div>
+              <div key={index} className={msg.role === "user" ? "rounded-lg border border-line bg-raised px-3 py-2" : "px-1"}>
+                <p className="mb-1 text-xs font-semibold text-subtle">{msg.role === "user" ? "You" : "CodeMind"}</p>
+                <div data-testid={`message-${msg.role}`} className="min-w-0 text-sm leading-6 text-fg">
+                  {msg.role === "user" ? (
+                    <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+                  ) : (
+                    <Markdown streaming={loading && index === messages.length - 1}>{msg.content}</Markdown>
+                  )}
                 </div>
-              </motion.div>
+              </div>
             ))}
+
+            {loading && messages.at(-1)?.role === "user" && (
+              <p role="status" className="animate-pulse px-1 text-sm text-muted">Thinking...</p>
+            )}
+
+            {error && (
+              <div className="flex flex-wrap items-center gap-2">
+                <ErrorState className="min-w-0 flex-1">{error}</ErrorState>
+                <button type="button" onClick={() => respond(unanswered())} className="btn btn-secondary">
+                  <RotateCcw size={15} />
+                  Retry
+                </button>
+              </div>
+            )}
           </div>
-
-          {loading && messages.at(-1)?.role === "user" && (
-            <div className="mx-auto mt-5 flex max-w-4xl items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.07] text-slate-300">
-                <Logo size={18} />
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
-                <div className="flex gap-2">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 delay-100" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 delay-200" />
-                </div>
-              </div>
-            </div>
-          )}
-
         </div>
 
-        <div className="border-t border-white/10 bg-surface p-4">
-          <div className="mx-auto flex max-w-4xl gap-3">
-            <input
-              type="text"
-              placeholder="Ask anything about programming..."
+        <div className="border-t border-line p-3">
+          <div className="mx-auto flex max-w-3xl items-end gap-2">
+            <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter") sendMessage();
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  sendMessage();
+                }
               }}
-                className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm text-slate-200 outline-none transition placeholder:text-slate-500 focus:border-violet-400/50"
+              rows={Math.min(8, message.split("\n").length)}
+              placeholder="Ask anything about programming..."
+              aria-label="Message"
+              aria-describedby="chat-keys"
+              className="field min-w-0 flex-1 resize-none leading-6"
             />
-
             <button
               type="button"
               onClick={() => (loading ? abortRef.current?.abort() : sendMessage())}
               aria-label={loading ? "Stop generating" : "Send message"}
-              className="bg-violet-600 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-lg shadow-violet-950/30 transition"
+              className="btn btn-primary h-9 px-3"
             >
-              {loading ? <Square size={18} /> : <Send size={20} />}
+              {loading ? <Square size={16} /> : <Send size={16} />}
             </button>
           </div>
+          <p id="chat-keys" className="mx-auto mt-1 max-w-3xl text-xs text-subtle">Enter sends, Shift+Enter adds a line.</p>
         </div>
-      </motion.section>
+      </section>
     </MainLayout>
   );
 }

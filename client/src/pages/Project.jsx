@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Code2, RefreshCw, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, Code2, PanelLeft, PanelRight, RefreshCw, Sparkles, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 
 import ArchitecturePanel from "../components/projects/ArchitecturePanel";
@@ -13,6 +13,10 @@ import PullsPanel from "../components/projects/PullsPanel";
 import SearchPanel from "../components/projects/SearchPanel";
 import TestsPanel from "../components/projects/TestsPanel";
 import { useAsk } from "../components/projects/useAsk";
+import PageHeader from "../components/ui/PageHeader";
+import Resizer from "../components/ui/Resizer";
+import Tabs from "../components/ui/Tabs";
+import { useStored } from "../utils/useStored";
 import MainLayout from "../layouts/MainLayout";
 import { syncProject } from "../services/github.api";
 import { getFile, getProject, getTree, listProjects, uploadArchive } from "../services/projects.api";
@@ -91,6 +95,11 @@ function ProjectView({ id }) {
   const [editor, setEditor] = useState(null);
   const highlight = useRef(null);
   const chat = useAsk(id);
+  // The side panes on wide screens. Ask starts open only where there is room for it.
+  const [filesOpen, setFilesOpen] = useStored("codemind-files-open", true);
+  const [askOpen, setAskOpen] = useStored("codemind-ask-open", window.innerWidth >= 1536);
+  const [filesWidth, setFilesWidth] = useStored("codemind-files-width", 240);
+  const [askWidth, setAskWidth] = useStored("codemind-ask-width", 360);
   // The code workspace, or the dependency view.
   const [mode, setMode] = useState(linked);
   // The documents are loaded on first use, then kept so edits aren't lost.
@@ -156,6 +165,7 @@ function ProjectView({ id }) {
 
   const explain = () => {
     setView("ask");
+    setAskOpen(true);
     chat.ask(`Explain what ${selected} does and how its main parts work`, selected);
   };
 
@@ -214,15 +224,30 @@ function ProjectView({ id }) {
 
   return (
     <MainLayout>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <PageHeader title={project?.name || "Project"} />
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <Link to="/projects" aria-label="All projects" className="btn btn-secondary px-2"><ArrowLeft size={16} /></Link>
-        <select value={id} onChange={(event) => navigate(`/projects/${event.target.value}`)} aria-label="Project" className="field w-auto min-w-28 flex-1 sm:flex-none">
+        <select value={id} onChange={(event) => navigate(`/projects/${event.target.value}`)} aria-label="Project" className="field w-auto min-w-28 max-w-56 flex-1 sm:flex-none">
           {others.length ? (
             others.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)
           ) : (
             <option value={id}>{project?.name || "Project"}</option>
           )}
         </select>
+        {files.length > 0 && (
+          <div className="order-last w-full min-w-0 lg:order-none lg:w-auto">
+            <Tabs
+              label="Project view"
+              value={mode}
+              onChange={(key) => {
+                setMode(key);
+                if (key === "docs") setDocsOpened(true);
+              }}
+              tabs={[["code", "Workspace"], ["debug", "Debug"], ["tests", "Tests"], ["architecture", "Architecture"], ["docs", "Docs"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])]}
+            />
+          </div>
+        )}
         {project?.source === "github" ? (
           <div className="ml-auto flex flex-wrap items-center gap-3">
             <span className="break-all font-mono text-xs text-slate-400">
@@ -266,17 +291,6 @@ function ProjectView({ id }) {
         )
       ) : (
         <>
-        <div role="group" aria-label="Project view" className="mb-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-          {[["code", "Workspace"], ["debug", "Debug"], ["tests", "Tests"], ["architecture", "Architecture"], ["docs", "Docs"], ...(project?.source === "github" ? [["pulls", "Pull requests"]] : [])].map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={mode === key} onClick={() => {
-              setMode(key);
-              if (key === "docs") setDocsOpened(true);
-            }} className={`btn ${mode === key ? "btn-primary" : "btn-secondary"}`}>
-              {label}
-            </button>
-          ))}
-        </div>
-
         {/* Rebuilt after each upload, since the imports may have changed. */}
         {mode === "architecture" && <ArchitecturePanel key={project?.indexedAt} projectId={id} onOpen={open} />}
         {mode === "pulls" && <PullsPanel projectId={id} />}
@@ -301,8 +315,11 @@ function ProjectView({ id }) {
           ))}
         </div>
 
-        <div className="grid h-[calc(100dvh-216px)] min-h-[420px] gap-3 xl:grid-cols-[260px_minmax(0,1fr)_380px]">
-          <section aria-label="Files" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "files" ? "flex" : "hidden"}`}>
+        <div
+          style={{ "--files": `${filesWidth}px`, "--ask": `${askWidth}px` }}
+          className="h-[calc(100dvh-216px)] min-h-[420px] xl:flex xl:h-[calc(100dvh-132px)]"
+        >
+          <section aria-label="Files" className={`panel h-full min-h-0 flex-col overflow-hidden xl:w-[var(--files)] xl:shrink-0 ${filesOpen ? "xl:flex" : "xl:hidden"} ${view === "files" ? "flex" : "hidden"}`}>
             <div className="grid grid-cols-2 border-b border-white/10 text-sm">
               {[["files", "Files"], ["search", "Search"]].map(([key, label]) => (
                 <button key={key} type="button" aria-pressed={browse === key} onClick={() => setBrowse(key)} className={`cursor-pointer py-2 ${browse === key ? "bg-violet-500/15 text-white" : "text-slate-400"}`}>
@@ -319,9 +336,14 @@ function ProjectView({ id }) {
             </div>
           </section>
 
-          <section aria-label="File contents" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "code" ? "flex" : "hidden"}`}>
+          {filesOpen && <Resizer label="Resize the file list" edge="left" width={filesWidth} onChange={setFilesWidth} min={180} max={420} className="hidden xl:flex" />}
+
+          <section aria-label="File contents" className={`panel h-full min-h-0 min-w-0 flex-col overflow-hidden xl:flex xl:flex-1 ${view === "code" ? "flex" : "hidden"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
-              <p className="min-w-0 break-all font-mono text-sm text-slate-300">{selected || "Choose a file"}</p>
+              <button type="button" onClick={() => setFilesOpen(!filesOpen)} aria-pressed={filesOpen} aria-label="File list" className="btn btn-secondary hidden px-2 xl:inline-flex">
+                <PanelLeft size={15} />
+              </button>
+              <p className="mr-auto min-w-0 break-all font-mono text-sm text-slate-300">{selected || "Choose a file"}</p>
               {shown && (
                 <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={explain} disabled={busy || chat.asking} className="btn btn-secondary">
@@ -340,6 +362,9 @@ function ProjectView({ id }) {
                 </button>
                 </div>
               )}
+              <button type="button" onClick={() => setAskOpen(!askOpen)} aria-pressed={askOpen} aria-label="Ask panel" className="btn btn-secondary hidden px-2 xl:inline-flex">
+                <PanelRight size={15} />
+              </button>
             </div>
             {shown && <FileOutline file={shown} onJump={(symbol) => open(shown.path, symbol)} onOpen={open} />}
             <div className="min-h-0 flex-1">
@@ -357,7 +382,9 @@ function ProjectView({ id }) {
             </div>
           </section>
 
-          <section aria-label="Ask about the code" className={`panel min-h-0 flex-col overflow-hidden xl:flex ${view === "ask" ? "flex" : "hidden"}`}>
+          {askOpen && <Resizer label="Resize the ask panel" edge="right" width={askWidth} onChange={setAskWidth} min={280} max={640} className="hidden xl:flex" />}
+
+          <section aria-label="Ask about the code" className={`panel h-full min-h-0 flex-col overflow-hidden xl:w-[var(--ask)] xl:shrink-0 ${askOpen ? "xl:flex" : "xl:hidden"} ${view === "ask" ? "flex" : "hidden"}`}>
             <AskPanel chat={chat} currentPath={selected} disabled={busy} onOpen={open} />
           </section>
         </div>

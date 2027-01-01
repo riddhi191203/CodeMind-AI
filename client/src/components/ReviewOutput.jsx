@@ -28,34 +28,19 @@ function ReviewOutput({ review }) {
     }
   };
 
- return (
-  <div className="relative w-full">
-
-    {/* Copy Button */}
-    <button
-      type="button"
-      onClick={copyReview}
-      className="absolute right-0 top-0 z-10 flex items-center gap-2 rounded-xl border border-white/10 bg-raised px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-line"
-    >
-      {copied ? (
-        <>
-          <Check size={16} />
-          Copied
-        </>
-      ) : (
-        <>
-          <Copy size={16} />
-          Copy
-        </>
-      )}
-    </button>
-
-    <div className="pt-14 text-slate-300">
-      <Markdown>{review}</Markdown>
+  return (
+    <div className="w-full">
+      <div className="flex justify-end">
+        <button type="button" onClick={copyReview} className="btn btn-secondary">
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+          {copied ? "Copied" : "Copy all"}
+        </button>
+      </div>
+      <div className="mt-3 text-slate-300">
+        <Markdown>{review}</Markdown>
+      </div>
     </div>
-
-  </div>
-);
+  );
 }
 
 export default ReviewOutput;

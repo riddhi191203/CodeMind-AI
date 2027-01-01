@@ -32,9 +32,9 @@ function SnippetSaver({ opened, language, code }) {
         event.preventDefault();
         save(false);
       }}
-      className="mb-5 flex flex-wrap items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
     >
-      <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} placeholder="Snippet title" aria-label="Snippet title" className="field min-w-0 flex-1 basis-48" />
+      <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} placeholder="Snippet title" aria-label="Snippet title" className="field min-w-0 flex-1 basis-40 sm:max-w-64" />
       <button type="submit" disabled={busy} className="btn btn-secondary">
         <Save size={15} />
         {saved ? "Save changes" : "Save snippet"}
@@ -44,7 +44,7 @@ function SnippetSaver({ opened, language, code }) {
           Save as new
         </button>
       )}
-      <Link to="/snippets" className="text-sm font-semibold text-violet-300 hover:text-white">All snippets</Link>
+      <Link to="/snippets" className="text-sm font-semibold text-accent hover:underline">All snippets</Link>
     </form>
   );
 }
