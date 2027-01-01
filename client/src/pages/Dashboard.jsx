@@ -1,39 +1,104 @@
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeftRight, ArrowUpRight, Bug, Code2, Gauge, LayoutGrid, MessageSquare, Plus, WandSparkles } from "lucide-react";
+import { Bug, FolderGit2, MessageSquare, Plus, SquareTerminal } from "lucide-react";
 
 import api from "../api/api";
+import ActivityList from "../components/ActivityList";
 import BarList from "../components/charts/BarList";
 import ScoreTrend from "../components/charts/ScoreTrend";
-import { AuthContext } from "../context/auth-context";
-import MainLayout from "../layouts/MainLayout";
-import PageHeader from "../components/ui/PageHeader";
 import ErrorState from "../components/ui/ErrorState";
+import PageHeader from "../components/ui/PageHeader";
+import Skeleton from "../components/ui/Skeleton";
+import { AuthContext } from "../context/auth-context";
+import { PROJECTS_ENABLED } from "../features";
+import MainLayout from "../layouts/MainLayout";
+import { listProjects } from "../services/projects.api";
+import { getActivity, listSnippets } from "../services/workspace.api";
+import { languageNames } from "../utils/detectLanguage";
 import { modeLabels } from "../utils/report";
 
-const tools = [
-  ["/reviewer", "AI Code Review", "Score, suggestions, security and best practices.", Code2],
-  ["/error-solver", "Error Solver", "Explain stack traces and ship the fix.", Bug],
-  ["/refactor", "Refactor", "Cleaner names, less redundancy, modular code.", WandSparkles],
-  ["/translate", "Translator", "Convert code from one language to another.", ArrowLeftRight],
-  ["/complexity", "Complexity", "Time and space analysis with growth hints.", Gauge],
-  ["/chat", "AI Chat", "Debugging, DSA, architecture and interviews.", MessageSquare],
-  ["/history", "Saved Reports", "Search, compare, share and download runs.", LayoutGrid],
+const RECENT = 5;
+
+const actions = [
+  ["/error-solver", "Fix an error", Bug],
+  ["/chat", "Ask the assistant", MessageSquare],
+  ["/editor", "Open the editor", SquareTerminal],
+  ...(PROJECTS_ENABLED ? [["/projects", "Open a project", FolderGit2]] : []),
 ];
 
-const card = "panel p-5";
+const getStats = () => api.get("/api/review/stats");
+
+// undefined while loading, null when it failed.
+function useLoad(request, pick) {
+  const [value, setValue] = useState(undefined);
+
+  useEffect(() => {
+    request()
+      .then(({ data }) => setValue(data[pick]))
+      .catch(() => setValue(null));
+  }, [request, pick]);
+
+  return value;
+}
+
+// A short list with its own loading, failure and empty states.
+function Recent({ id, title, to, items, empty, children }) {
+  return (
+    <section aria-labelledby={id} className="panel min-w-0 overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
+        <h2 id={id} className="text-sm font-semibold text-fg">{title}</h2>
+        <Link to={to} className="text-xs font-medium text-accent hover:underline">View all<span className="sr-only"> {title.toLowerCase()}</span></Link>
+      </div>
+      {items === undefined ? (
+        <Skeleton className="m-4 h-20" />
+      ) : items === null ? (
+        <ErrorState className="m-4">Could not load this. Refresh to try again.</ErrorState>
+      ) : items.length === 0 ? (
+        <p className="px-4 py-6 text-sm text-muted">{empty}</p>
+      ) : (
+        children(items.slice(0, RECENT))
+      )}
+    </section>
+  );
+}
+
+function Row({ to, state, title, detail }) {
+  return (
+    <li>
+      <Link to={to} state={state} className="block px-4 py-2.5 hover:bg-raised">
+        <p className="truncate text-sm font-medium text-fg">{title}</p>
+        <p className="truncate text-xs text-muted">{detail}</p>
+      </Link>
+    </li>
+  );
+}
+
+function Projects() {
+  const projects = useLoad(listProjects, "projects");
+
+  return (
+    <Recent id="recent-projects" title="Projects" to="/projects" items={projects} empty="No projects yet. Create one to upload a codebase.">
+      {(shown) => (
+        <ul className="divide-y divide-line">
+          {shown.map((project) => (
+            <Row
+              key={project.id}
+              to={`/projects/${project.id}`}
+              title={project.name}
+              detail={[project.fileCount > 0 ? `${project.fileCount} files` : "No files yet", project.github?.fullName].filter(Boolean).join(" · ")}
+            />
+          ))}
+        </ul>
+      )}
+    </Recent>
+  );
+}
 
 function Dashboard() {
   const { user } = useContext(AuthContext);
-  const [stats, setStats] = useState(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    api
-      .get("/api/review/stats")
-      .then(({ data }) => setStats(data.stats))
-      .catch(() => setFailed(true));
-  }, []);
+  const stats = useLoad(getStats, "stats");
+  const activity = useLoad(getActivity, "items");
+  const snippets = useLoad(listSnippets, "snippets");
 
   const tiles = [
     ["Total reports", stats?.total],
@@ -44,79 +109,83 @@ function Dashboard() {
 
   return (
     <MainLayout>
-      <section className="mb-8">
-        <PageHeader
-          title={`Welcome back${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
-          subtitle="Your code quality at a glance."
-        >
-          <Link to="/reviewer" className="btn btn-primary">
-            <Plus size={16} />
-            New review
+      <PageHeader
+        title={`Welcome back${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
+        subtitle="Pick up where you left off."
+      >
+        <Link to="/reviewer" className="btn btn-primary">
+          <Plus size={16} />
+          New review
+        </Link>
+      </PageHeader>
+
+      <nav aria-label="Quick actions" className="mb-4 flex flex-wrap gap-2">
+        {actions.map(([to, label, Icon]) => (
+          <Link key={to} to={to} className="btn btn-secondary">
+            <Icon size={15} />
+            {label}
           </Link>
-        </PageHeader>
+        ))}
+      </nav>
 
-        {failed && <ErrorState className="mb-4">Could not load your statistics. Refresh to try again.</ErrorState>}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Recent id="recent-activity" title="Recent activity" to="/activity" items={activity} empty="Nothing yet. Your reviews, snippets and project work will show here.">
+          {(shown) => <ActivityList items={shown} />}
+        </Recent>
 
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {tiles.map(([label, value]) => (
-            <article key={label} className={card}>
-              <p className="text-xs font-medium text-slate-400">{label}</p>
-              <p data-testid={`stat-${label}`} className="mt-2 text-3xl font-bold text-white">{value ?? "–"}</p>
-            </article>
-          ))}
+        <div className="grid min-w-0 gap-4">
+          {PROJECTS_ENABLED && <Projects />}
+          <Recent id="recent-snippets" title="Snippets" to="/snippets" items={snippets} empty="No snippets yet. Save code from the editor to keep it here.">
+            {(shown) => (
+              <ul className="divide-y divide-line">
+                {shown.map((item) => (
+                  <Row
+                    key={item.id}
+                    to="/snippets"
+                    title={item.title}
+                    detail={`${languageNames[item.language] || item.language} · ${new Date(item.updatedAt).toLocaleDateString()}`}
+                  />
+                ))}
+              </ul>
+            )}
+          </Recent>
         </div>
+      </div>
+
+      <section aria-labelledby="review-stats" className="mt-6">
+        <h2 id="review-stats" className="mb-2 text-sm font-semibold text-fg">Your reviews</h2>
+
+        {stats === null && <ErrorState className="mb-4">Could not load your statistics. Refresh to try again.</ErrorState>}
+
+        <dl className="panel grid grid-cols-2 sm:grid-cols-4">
+          {tiles.map(([label, value]) => (
+            <div key={label} className="px-4 py-3">
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd data-testid={`stat-${label}`} className="mt-1 text-xl font-semibold text-fg">{value ?? "–"}</dd>
+            </div>
+          ))}
+        </dl>
 
         {stats?.total > 0 && (
-          <div className="mt-3 grid gap-3 xl:grid-cols-2">
-            <article className={card}>
-              <h2 className="mb-3 text-sm font-semibold text-white">Quality score trend</h2>
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+            <article className="panel p-4">
+              <h3 className="mb-3 text-sm font-semibold text-fg">Quality score trend</h3>
               {stats.scoreTrend.length ? (
                 <ScoreTrend points={stats.scoreTrend} />
               ) : (
-                <p className="text-slate-400">No scored reports yet.</p>
+                <p className="text-sm text-muted">No scored reports yet.</p>
               )}
             </article>
-            <article className={card}>
-              <h2 className="mb-4 text-sm font-semibold text-white">Reports by language</h2>
+            <article className="panel p-4">
+              <h3 className="mb-4 text-sm font-semibold text-fg">Reports by language</h3>
               <BarList items={stats.byLanguage} />
             </article>
-            <article className={card}>
-              <h2 className="mb-4 text-sm font-semibold text-white">Reports by tool</h2>
+            <article className="panel p-4">
+              <h3 className="mb-4 text-sm font-semibold text-fg">Reports by tool</h3>
               <BarList items={stats.byMode} labels={modeLabels} />
-            </article>
-            <article className={card}>
-              <h2 className="mb-3 text-sm font-semibold text-white">Recent reports</h2>
-              <ul className="divide-y divide-white/10">
-                {stats.recent.map((item) => (
-                  <li key={item.id}>
-                    <Link to={`/report/${item.id}`} className="flex justify-between gap-3 py-2.5 text-sm text-slate-300 hover:text-white">
-                      <span>{modeLabels[item.mode] || item.mode} · {item.language}</span>
-                      <span className="font-bold">{item.score ?? "–"}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </article>
           </div>
         )}
-      </section>
-
-      <section>
-        <h2 className="text-base font-semibold text-white">Tools</h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {tools.map(([path, title, description, Icon]) => (
-            <Link key={path} to={path} className="panel group flex gap-4 p-4 transition hover:border-violet-400/40">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
-                <Icon size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-white">{title}</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-400">{description}</p>
-              </div>
-              <ArrowUpRight size={16} className="text-slate-600 transition group-hover:text-white" />
-            </Link>
-          ))}
-        </div>
       </section>
     </MainLayout>
   );
