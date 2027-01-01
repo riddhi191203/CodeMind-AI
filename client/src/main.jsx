@@ -6,12 +6,10 @@ import {
   Toaster,
 } from "react-hot-toast";
 
-import {
-  AnimatePresence,
-} from "framer-motion";
-
 import App from "./App";
 
+import "@fontsource-variable/geist";
+import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
 
 import AuthProvider from "./context/AuthContext";
@@ -36,8 +34,8 @@ ReactDOM.createRoot(
           style: {
             background: "var(--color-raised)",
             color: "var(--color-fg)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: "12px",
+            border: "1px solid var(--color-line-strong)",
+            borderRadius: "8px",
             fontSize: "14px",
           },
 
@@ -63,14 +61,7 @@ ReactDOM.createRoot(
         }}
       />
 
-      {/* Page Animation Wrapper */}
-      <AnimatePresence
-        mode="wait"
-      >
-
         <App />
-
-      </AnimatePresence>
 
     </AuthProvider>
 

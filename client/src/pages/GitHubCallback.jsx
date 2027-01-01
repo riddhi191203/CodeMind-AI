@@ -35,14 +35,14 @@ function GitHubCallback() {
       <div className="panel mx-auto max-w-lg p-8 text-center">
         {problem ? (
           <>
-            <p role="alert" className="text-sm text-slate-300">{problem}</p>
+            <p role="alert" className="text-sm text-fg">{problem}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <button type="button" onClick={() => goToGithub("authorizeUrl")} className="btn btn-primary">Connect GitHub</button>
               <Link to="/projects" className="btn btn-secondary">Back to projects</Link>
             </div>
           </>
         ) : (
-          <p role="status" className="text-sm text-slate-400">Connecting GitHub...</p>
+          <p role="status" className="text-sm text-muted">Connecting GitHub...</p>
         )}
       </div>
     </MainLayout>

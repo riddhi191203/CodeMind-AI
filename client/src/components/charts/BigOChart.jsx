@@ -60,8 +60,8 @@ function BigOChart({ time }) {
           );
         })}
       </svg>
-      <p className="mt-2 text-sm text-slate-400">
-        {detected ? <>Your code is closest to <b className="text-white">{detected}</b>.</> : "Run the analyzer to highlight your code."}
+      <p className="mt-2 text-sm text-muted">
+        {detected ? <>Your code is closest to <b className="text-fg">{detected}</b>.</> : "Run the analyzer to highlight your code."}
       </p>
     </div>
   );

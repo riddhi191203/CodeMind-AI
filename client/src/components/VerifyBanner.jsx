@@ -44,7 +44,7 @@ function VerifyBanner() {
   };
 
   return (
-    <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+    <div role="status" className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
       <MailCheck size={18} className="shrink-0" />
       <p className="min-w-0 flex-1 basis-60">
         Confirm your email to use the AI tools, code runner and uploads. We sent a link to <b className="break-all">{user.email}</b>.

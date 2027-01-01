@@ -1,11 +1,12 @@
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bug, FolderGit2, MessageSquare, Plus, SquareTerminal } from "lucide-react";
+import { ArrowRight, Bug, FolderGit2, MessageSquare, Plus, SquareTerminal, Upload } from "lucide-react";
 
 import api from "../api/api";
 import ActivityList from "../components/ActivityList";
 import BarList from "../components/charts/BarList";
 import ScoreTrend from "../components/charts/ScoreTrend";
+import UsageSummary from "../components/UsageSummary";
 import ErrorState from "../components/ui/ErrorState";
 import PageHeader from "../components/ui/PageHeader";
 import Skeleton from "../components/ui/Skeleton";
@@ -23,7 +24,7 @@ const actions = [
   ["/error-solver", "Fix an error", Bug],
   ["/chat", "Ask the assistant", MessageSquare],
   ["/editor", "Open the editor", SquareTerminal],
-  ...(PROJECTS_ENABLED ? [["/projects", "Open a project", FolderGit2]] : []),
+  ...(PROJECTS_ENABLED ? [["/projects", "Import a project", Upload]] : []),
 ];
 
 const getStats = () => api.get("/api/review/stats");
@@ -70,6 +71,22 @@ function Row({ to, state, title, detail }) {
         <p className="truncate text-xs text-muted">{detail}</p>
       </Link>
     </li>
+  );
+}
+
+// The newest thing the user worked on, one click away.
+function Continue({ item }) {
+  if (!item) return null;
+
+  return (
+    <Link to={item.link} className="panel mb-4 flex items-center gap-3 border-accent-strong/40 px-4 py-3 hover:bg-hover">
+      <FolderGit2 size={18} className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted">Continue working</span>
+        <span className="block truncate text-sm font-medium">{item.title || modeLabels[item.mode] || "Your last report"}{item.detail ? ` in ${item.detail}` : ""}</span>
+      </span>
+      <ArrowRight size={16} className="shrink-0 text-muted" />
+    </Link>
   );
 }
 
@@ -128,6 +145,8 @@ function Dashboard() {
         ))}
       </nav>
 
+      <Continue item={activity?.[0]} />
+
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Recent id="recent-activity" title="Recent activity" to="/activity" items={activity} empty="Nothing yet. Your reviews, snippets and project work will show here.">
           {(shown) => <ActivityList items={shown} />}
@@ -150,6 +169,22 @@ function Dashboard() {
             )}
           </Recent>
         </div>
+      </div>
+
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        <Recent id="saved-reports" title="Saved reports" to="/history" items={stats === undefined ? undefined : stats === null ? null : stats.recent} empty="No reports yet. Every analysis you run is saved here.">
+          {(shown) => (
+            <ul className="divide-y divide-line">
+              {shown.map((item) => (
+                <Row key={item.id} to={`/report/${item.id}`} title={modeLabels[item.mode] || item.mode} detail={[languageNames[item.language] || item.language, typeof item.score === "number" && `Score ${item.score}`].filter(Boolean).join(" · ")} />
+              ))}
+            </ul>
+          )}
+        </Recent>
+        <section aria-labelledby="usage" className="panel p-4">
+          <h2 id="usage" className="mb-3 text-sm font-semibold">Today's usage</h2>
+          <UsageSummary />
+        </section>
       </div>
 
       <section aria-labelledby="review-stats" className="mt-6">

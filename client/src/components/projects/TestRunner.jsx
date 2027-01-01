@@ -8,19 +8,19 @@ const message = (error, fallback) => error.response?.data?.message || fallback;
 const POLL_MS = 8000;
 
 const OUTCOMES = {
-  passed: ["The test passed", "text-emerald-300"],
-  failed: ["The test failed", "text-rose-300"],
-  verified: ["Verified: the test failed before the change and passed after it", "text-emerald-300"],
-  "not reproduced": ["Not verified", "text-amber-200"],
-  "still failing": ["Not verified", "text-rose-300"],
-  error: ["The run did not finish", "text-amber-200"],
+  passed: ["The test passed", "text-success"],
+  failed: ["The test failed", "text-danger"],
+  verified: ["Verified: the test failed before the change and passed after it", "text-success"],
+  "not reproduced": ["Not verified", "text-warning"],
+  "still failing": ["Not verified", "text-danger"],
+  error: ["The run did not finish", "text-warning"],
 };
 
 function Setup({ setup, onAgain }) {
   const copy = () => navigator.clipboard.writeText(setup.workflow).then(() => toast.success("Copied")).catch(() => toast.error("Could not copy"));
 
   return (
-    <div className="mt-3 rounded-lg border border-white/10 p-3 text-sm text-slate-300">
+    <div className="mt-3 rounded-lg border border-line p-3 text-sm text-fg">
       {setup.state === "permission" ? (
         <p>CodeMind needs the <strong>Actions</strong> permission (read and write) on its GitHub App. Once it is added, accept it on GitHub under Settings, Applications, then try again.</p>
       ) : (
@@ -31,8 +31,8 @@ function Setup({ setup, onAgain }) {
             <button type="button" onClick={copy} className="btn btn-secondary"><Copy size={15} />Copy the file</button>
           </div>
           <details className="mt-2">
-            <summary className="cursor-pointer text-slate-400">Read it first</summary>
-            <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-black/40 p-3 font-mono text-xs">{setup.workflow}</pre>
+            <summary className="cursor-pointer text-muted">Read it first</summary>
+            <pre className="mt-2 max-h-60 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs">{setup.workflow}</pre>
           </details>
         </>
       )}
@@ -107,23 +107,23 @@ export default function TestRunner({ projectId, request, since, label, onResult 
         <Play size={15} />
         {starting ? "Starting..." : active ? "Running..." : label}
       </button>
-      <p className="mt-2 text-xs text-slate-500">This runs the code above in your repository's GitHub Actions, with network access. Read it first.</p>
+      <p className="mt-2 text-xs text-subtle">This runs the code above in your repository's GitHub Actions, with network access. Read it first.</p>
 
       {setup && <Setup setup={setup} onAgain={start} />}
 
       {run && (
         <div role="status" className="mt-3 text-sm">
           {active ? (
-            <p className="text-slate-300">{run.status === "waiting" ? "Waiting for GitHub to start..." : "Running on GitHub. This usually takes a few minutes."}</p>
+            <p className="text-fg">{run.status === "waiting" ? "Waiting for GitHub to start..." : "Running on GitHub. This usually takes a few minutes."}</p>
           ) : (
             <p className={colour}>{title}</p>
           )}
-          {run.message && <p className="mt-1 text-slate-400">{run.message}</p>}
-          <p className="mt-1 text-xs text-slate-500">
+          {run.message && <p className="mt-1 text-muted">{run.message}</p>}
+          <p className="mt-1 text-xs text-subtle">
             Commit {run.sha?.slice(0, 7)}
-            {run.url && <> · <a href={run.url} target="_blank" rel="noreferrer" className="text-violet-300 hover:underline">Open the run on GitHub</a></>}
+            {run.url && <> · <a href={run.url} target="_blank" rel="noreferrer" className="text-accent hover:underline">Open the run on GitHub</a></>}
           </p>
-          {run.output && <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/40 p-3 font-mono text-xs text-slate-200">{run.output}</pre>}
+          {run.output && <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-canvas p-3 font-mono text-xs text-fg">{run.output}</pre>}
         </div>
       )}
     </div>

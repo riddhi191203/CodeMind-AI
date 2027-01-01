@@ -44,24 +44,24 @@ function Report() {
   };
 
   const buttonClass =
-    "inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-white/10";
+    "btn btn-secondary";
 
   return (
     <MainLayout>
-      <Link to="/history" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-400 hover:text-white">
+      <Link to="/history" className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-fg">
         <ArrowLeft size={16} />
         Saved reports
       </Link>
 
-      {error && <p className="mt-8 text-slate-400">{error}</p>}
-      {!error && !review && <div className="mt-8 h-64 animate-pulse rounded-3xl bg-white/[0.06]" />}
+      {error && <p className="mt-8 text-muted">{error}</p>}
+      {!error && !review && <div className="mt-8 h-64 animate-pulse rounded-xl bg-raised" />}
 
       {review && (
         <>
-          <div className="my-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="my-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-black text-white">{modeLabels[review.mode] || review.mode}</h1>
-              <p className="mt-1 text-slate-500">
+              <h1 className="text-xl font-semibold text-fg">{modeLabels[review.mode] || review.mode}</h1>
+              <p className="mt-1 text-subtle">
                 {review.language} · {new Date(review.createdAt).toLocaleString()}
               </p>
             </div>
@@ -80,9 +80,9 @@ function Report() {
           </div>
 
           {review.shareId && (
-            <p className="mb-5 break-all text-sm text-slate-400">
+            <p className="mb-5 break-all text-sm text-muted">
               Anyone with this link can view the report:{" "}
-              <a data-testid="share-link" href={shareUrl(review.shareId)} className="text-violet-300 underline">
+              <a data-testid="share-link" href={shareUrl(review.shareId)} className="text-accent underline">
                 {shareUrl(review.shareId)}
               </a>
             </p>

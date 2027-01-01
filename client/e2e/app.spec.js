@@ -36,6 +36,8 @@ test("public pages, password rules and 404", async ({ page }) => {
   await shot(page, "02-register-weak");
   await page.getByLabel("Password", { exact: true }).fill("Str0ng!pass");
   await expect(submit).toBeEnabled();
+  await page.getByLabel("Confirm password").fill("different");
+  await expect(page.getByText("The passwords do not match yet.")).toBeVisible();
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/login/);
@@ -56,11 +58,12 @@ test("account lifecycle with a throwaway user", async ({ page }) => {
   await page.getByLabel("Full name").fill("E2E Temp");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("Str0ng!pass");
+  await page.getByLabel("Confirm password").fill("Str0ng!pass");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/dashboard/);
   await shot(page, "04-dashboard-empty");
 
-  await page.goto("/profile");
+  await page.goto("/profile?tab=security");
   await page.getByLabel("Current password").fill("Str0ng!pass");
   await page.getByLabel("New password").fill("N3wer!pass");
   await page.getByRole("button", { name: "Update password" }).click();
@@ -71,6 +74,7 @@ test("account lifecycle with a throwaway user", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 
+  await page.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByLabel("Confirm with your password").fill("N3wer!pass");
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page).toHaveURL(/login/);

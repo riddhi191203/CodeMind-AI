@@ -28,7 +28,7 @@ const editorOptions = {
 
 function LanguagePicker({ label, value, onChange }) {
   return (
-    <label className="flex items-center gap-3 text-sm font-medium text-slate-300">
+    <label className="flex items-center gap-3 text-sm font-medium text-fg">
       {label}
       <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="field w-auto">
         {Object.entries(languageNames).map(([id, name]) => (
@@ -91,7 +91,7 @@ function Translator() {
 
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <section className="panel overflow-hidden">
-          <div className="flex min-h-16 items-center border-b border-white/10 px-4">
+          <div className="flex min-h-16 items-center border-b border-line px-4">
             <LanguagePicker label="From" value={from} onChange={setFrom} />
           </div>
           <Editor height="55vh" language={from} theme={getEditorPrefs().theme} value={code} onChange={(value) => setCode(value || "")} onMount={detectOnEditorPaste(setFrom)} options={editorOptions} />
@@ -102,7 +102,7 @@ function Translator() {
         </button>
 
         <section className="panel overflow-hidden">
-          <div className="flex min-h-16 items-center justify-between gap-3 border-b border-white/10 px-4">
+          <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-4">
             <LanguagePicker label="To" value={to} onChange={setTo} />
             <button type="button" onClick={copy} disabled={!result} className="btn btn-secondary">
               <Copy size={15} />
@@ -120,10 +120,10 @@ function Translator() {
       </div>
 
       {result && (
-        <section className="panel mt-4 p-5 text-slate-300">
+        <section className="panel mt-4 p-5 text-fg">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-white">Things to check</h2>
-            <Link to={`/report/${result.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-violet-300 hover:text-white">
+            <h2 className="font-semibold text-fg">Things to check</h2>
+            <Link to={`/report/${result.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:text-fg">
               Open saved report
               <ArrowUpRight size={15} />
             </Link>

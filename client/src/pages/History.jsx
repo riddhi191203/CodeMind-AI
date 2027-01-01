@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, GitCompare, Search, Trash2 } from "lucide-react";
-import { motion } from "framer-motion";
+import { Copy, Download, FileText, GitCompare, Search, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import api from "../api/api";
 import PageHeader from "../components/ui/PageHeader";
 import MainLayout from "../layouts/MainLayout";
-import Logo from "../components/ui/Logo";
+import Dialog from "../components/ui/Dialog";
+import EmptyState from "../components/ui/EmptyState";
+import Skeleton from "../components/ui/Skeleton";
+import { languageNames } from "../utils/detectLanguage";
 import { modeLabels } from "../utils/report";
 
 const PAGE_SIZE = 20;
@@ -96,7 +98,14 @@ function History() {
     }
   };
 
+  const copyCode = (code) =>
+    navigator.clipboard
+      .writeText(code)
+      .then(() => toast.success("Code copied"))
+      .catch(() => toast.error("Could not copy"));
+
   const deleteReport = async (id) => {
+    setPendingDelete(null);
     try {
       await api.delete(`/api/review/${id}`);
       setReviews((items) => items.filter((item) => item._id !== id));
@@ -127,11 +136,11 @@ function History() {
 
   return (
     <MainLayout>
-      <PageHeader title="Saved Reports" subtitle="Open, compare, share, download and delete past runs." />
+      <PageHeader title="Saved Reports" subtitle="Newest first. Open a report to share it; select two to compare." />
 
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-0 flex-1 basis-60">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -153,9 +162,9 @@ function History() {
       </div>
 
       {comparison && (
-        <div className="mt-6 rounded-3xl border border-indigo-400/30 bg-indigo-400/10 p-5 text-slate-200">
-          <p className="font-bold text-white">Comparison ready</p>
-          <p className="mt-2 text-sm">
+        <div role="status" className="panel mt-4 p-4 text-sm">
+          <p className="font-semibold text-fg">Comparison</p>
+          <p className="mt-1 text-muted">
             Score: {comparison.base.qualityScore ?? "–"} → {comparison.target.qualityScore ?? "–"} (change {comparison.scoreDelta}). Code changed:{" "}
             {comparison.codeChanged ? "Yes" : "No"}.
           </p>
@@ -163,94 +172,50 @@ function History() {
       )}
 
       {loading ? (
-        <div className="mt-8 grid gap-5 lg:grid-cols-2">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="h-56 animate-pulse rounded-3xl bg-white/[0.06]" />
-          ))}
-        </div>
+        <Skeleton className="mt-4 h-64" />
       ) : reviews.length === 0 ? (
-        <div className="mt-8 panel p-12 text-center">
-          <Logo size={40} mono className="mx-auto text-slate-600" />
-          <h2 className="mt-5 text-2xl font-black text-white">No reports found</h2>
-          <p className="mt-2 text-slate-500">{query || modeFilter ? "Try a different search or filter." : "Run a review to build your report history."}</p>
-        </div>
+        <EmptyState icon={FileText} title="No reports found" className="mt-4">
+          {query || modeFilter ? "Try a different search or filter." : "Run a review to build your report history."}
+        </EmptyState>
       ) : (
-        <div className="mt-8 grid gap-5 lg:grid-cols-2">
-          {reviews.map((review, index) => {
+        <ul className="panel mt-4 divide-y divide-line">
+          {reviews.map((review) => {
             const isSelected = selected.includes(review._id);
+            const title = `${modeLabels[review.mode] || review.mode || "Review"} · ${languageNames[review.language] || review.language || "Unknown"}`;
 
             return (
-              <motion.article
-                key={review._id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: (index % PAGE_SIZE) * 0.03 }}
-                className={`overflow-hidden rounded-2xl border bg-surface ${
-                  isSelected ? "border-indigo-400" : "border-white/10"
-                }`}
-              >
-                <div className="flex items-center justify-between border-b border-white/10 p-5">
-                  <button
-                    type="button"
-                    onClick={() => toggleSelected(review._id)}
-                    className="text-left"
-                  >
-                    <h2 className="text-sm font-semibold capitalize text-white">
-                      {review.language || "Unknown"} {review.mode || "review"}
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                      {new Date(review.createdAt).toLocaleDateString()}
-                    </p>
-                  </button>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => downloadReport(review._id)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06]"
-                      aria-label="Download report"
-                    >
-                      <Download size={17} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleSelected(review._id)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-slate-300 hover:bg-white/[0.06]"
-                      aria-label="Select for compare"
-                    >
-                      <GitCompare size={17} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        // Deleting is permanent, so it takes a second click.
-                        if (pendingDelete === review._id) return deleteReport(review._id);
-                        setPendingDelete(review._id);
-                      }}
-                      onBlur={() => setPendingDelete(null)}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 text-rose-300 hover:bg-rose-500/10"
-                      aria-label="Delete report"
-                    >
-                      {pendingDelete === review._id ? <span className="text-xs font-bold">Sure?</span> : <Trash2 size={17} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-5">
-                  <p className="line-clamp-2 text-sm leading-6 text-slate-400">
-                    {review.problemStatement || "CodeMind analysis report"}
-                  </p>
-                  <Link to={`/report/${review._id}`} className="mt-3 inline-block text-sm font-bold text-violet-300 hover:text-white">
-                    Open report
+              <li key={review._id} className={`flex flex-wrap items-start gap-3 p-4 ${isSelected ? "bg-accent-strong/10" : ""}`}>
+                <input type="checkbox" checked={isSelected} onChange={() => toggleSelected(review._id)} aria-label={`Select ${title} for compare`} className="mt-1" />
+                <div className="min-w-0 flex-1 basis-60">
+                  <h2 className="text-sm font-semibold text-fg">{title}</h2>
+                  <p className="mt-0.5 text-xs text-subtle">
+                    {new Date(review.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                     {typeof review.report?.qualityScore === "number" && ` · score ${review.report.qualityScore}`}
-                  </Link>
-                  <pre className="mt-4 max-h-40 overflow-auto rounded-2xl border border-white/10 bg-canvas p-4 text-xs leading-6 text-slate-300">
-                    {review.code}
-                  </pre>
+                    {review.shareId && " · shared"}
+                  </p>
+                  {review.problemStatement && <p className="mt-1 line-clamp-1 text-sm text-muted">{review.problemStatement}</p>}
+                  <pre className="mt-2 line-clamp-2 overflow-hidden whitespace-pre-wrap break-all font-mono text-xs text-subtle">{review.code}</pre>
                 </div>
-              </motion.article>
+                <div className="flex gap-1">
+                  <Link to={`/report/${review._id}`} className="btn btn-secondary">Open report</Link>
+                  <button type="button" onClick={() => copyCode(review.code)} aria-label="Copy code" title="Copy code" className="btn btn-secondary px-2"><Copy size={15} /></button>
+                  <button type="button" onClick={() => downloadReport(review._id)} aria-label="Download report" title="Download" className="btn btn-secondary px-2"><Download size={15} /></button>
+                  <button type="button" onClick={() => setPendingDelete(review)} aria-label="Delete report" title="Delete" className="btn btn-secondary px-2"><Trash2 size={15} /></button>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
+      )}
+
+      {pendingDelete && (
+        <Dialog title="Delete this report?" onClose={() => setPendingDelete(null)}>
+          <p className="mt-3 text-sm text-muted">It is removed for good, along with its public link if it has one.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" onClick={() => setPendingDelete(null)} className="btn btn-secondary">Cancel</button>
+            <button type="button" onClick={() => deleteReport(pendingDelete._id)} className="btn btn-danger">Delete report</button>
+          </div>
+        </Dialog>
       )}
 
       {!loading && nextCursor && (

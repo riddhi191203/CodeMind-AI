@@ -20,6 +20,7 @@ import MainLayout from "../layouts/MainLayout";
 import Logo from "../components/ui/Logo";
 import ReviewOutput from "../components/ReviewOutput";
 import ScoreCard from "../components/ScoreCard";
+import ResultState from "../components/tools/ResultState";
 import PageHeader from "../components/ui/PageHeader";
 import Resizer from "../components/ui/Resizer";
 import { useStored } from "../utils/useStored";
@@ -89,6 +90,7 @@ function Reviewer() {
   const [review, setReview] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [language, setLanguage] = useState(state?.language || "javascript");
   const [mode, setMode] = useState("review");
   const [file, setFile] = useState(null);
@@ -115,6 +117,7 @@ function Reviewer() {
     // Typed code gets the same check as pasted code.
     const target = autoSelectLanguage(code, language, setLanguage);
 
+    setError("");
     try {
       setLoading(true);
 
@@ -136,7 +139,7 @@ function Reviewer() {
       setResult({ report: data.report, id: data.reviewId });
       toast.success("AI review generated");
     } catch (error) {
-      toast.error(error.response?.data?.message || "Something went wrong");
+      setError(error.response?.data?.message || "Could not analyse the code. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -291,27 +294,18 @@ function Reviewer() {
         <Resizer label="Resize the result" edge="right" width={resultWidth} onChange={setResultWidth} min={300} max={900} className="hidden xl:flex" />
 
         <section aria-label="Result" id="pdf-content" className="panel min-h-[240px] min-w-0 overflow-auto p-4 xl:w-[var(--result)] xl:max-w-[60%] xl:shrink-0">
-          {loading ? (
-            <p role="status" className="flex items-center gap-2 text-sm text-muted">
-              <Activity size={15} className="animate-pulse" />
-              AI is analyzing your code...
-            </p>
-          ) : review ? (
-            <div className="space-y-4">
-              {result && (
-                <>
-                  <ScoreCard report={result.report} />
-                  <Link to={`/report/${result.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
-                    Open full report to share it
-                    <ArrowUpRight size={15} />
-                  </Link>
-                </>
-              )}
-              <ReviewOutput review={review} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted">Paste your code and press {actionLabel}. {selectedMode?.hint}</p>
-          )}
+          <ResultState loading={loading} error={error} onRetry={analyzeCode} hasResult={Boolean(review)} empty={`Paste your code and press ${actionLabel}. ${selectedMode?.hint}`}>
+            {result && (
+              <>
+                <ScoreCard report={result.report} />
+                <Link to={`/report/${result.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline">
+                  Open full report to share it
+                  <ArrowUpRight size={15} />
+                </Link>
+              </>
+            )}
+            <ReviewOutput review={review} />
+          </ResultState>
         </section>
       </div>
     </MainLayout>

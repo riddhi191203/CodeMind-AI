@@ -2,28 +2,17 @@ import { useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Editor from "@monaco-editor/react";
 import toast from "react-hot-toast";
-import { Bug, Gauge, Moon, Play, Sun, Terminal, Send, WandSparkles } from "lucide-react";
+import { Copy, Eraser, Moon, Play, Sun, Terminal } from "lucide-react";
 
 import api from "../api/api";
 import MainLayout from "../layouts/MainLayout";
-import ReviewOutput from "../components/ReviewOutput";
 import { autoSelectLanguage, detectOnEditorPaste } from "../utils/announceLanguage";
 import { detectLanguage, languageNames } from "../utils/detectLanguage";
 import PageHeader from "../components/ui/PageHeader";
-import BigOChart from "../components/charts/BigOChart";
 import SnippetSaver from "../components/SnippetSaver";
 import Resizer from "../components/ui/Resizer";
 import { useStored } from "../utils/useStored";
-import { getEditorPrefs, saveEditorPrefs } from "../utils/editorPrefs";
-
-const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
-
-const samples = {
-  error: `def divide(a, b):\n    return a / b\n\nprint(divide(10, 0))`,
-  refactor: `function calc(a,b,c){\n  var r=0;\n  if(c=='add'){r=a+b;}\n  else if(c=='sub'){r=a-b;}\n  else if(c=='mul'){r=a*b;}\n  else if(c=='div'){r=a/b;}\n  return r;\n}`,
-  complexity: `function hasDuplicates(arr) {\n  for (let i = 0; i < arr.length; i++) {\n    for (let j = i + 1; j < arr.length; j++) {\n      if (arr[i] === arr[j]) return true;\n    }\n  }\n  return false;\n}`,
-  editor: `// Welcome to CodeMind editor\nconst greet = (name) => \`Hello, \${name}!\`;\nconsole.log(greet("world"));`,
-};
+import { FONT_SIZES, getEditorPrefs, saveEditorPrefs } from "../utils/editorPrefs";
 
 // Only languages the code runner supports, each with a program that runs as is.
 const starters = {
@@ -39,253 +28,8 @@ const starters = {
 
 const runnable = Object.keys(starters).map((name) => [name, name.toLowerCase().replace("c++", "cpp")]);
 
-// For the textareas: pick the language when code is pasted in. These pickers use display names.
-const detectOnPaste = (event, language, setLanguage) => {
-  if (event.nativeEvent.inputType !== "insertFromPaste") return;
-  autoSelectLanguage(event.target.value, normalizeLanguage(language), (id) => setLanguage(languageNames[id]));
-};
-
-const refactorGoals = {
-  "Clean naming": "Use clear, consistent names.",
-  Modularize: "Split the code into small functions.",
-  "Remove redundancy": "Remove duplicated and dead code.",
-};
-
-const normalizeLanguage = (language) => language.toLowerCase().replace("c++", "cpp");
-
-const extractFirstCodeBlock = (markdown = "") => {
-  const match = markdown.match(/```[\w+-]*\n([\s\S]*?)```/);
-  return match?.[1]?.trim() || "";
-};
-
-function PageTitle({ title, subtitle, action, icon: Icon, onAction, loading }) {
-  return (
-    <PageHeader title={title} subtitle={subtitle}>
-      <button type="button" onClick={onAction} disabled={loading} className="btn btn-primary">
-        <Icon size={16} />
-        {loading ? "Working..." : action}
-      </button>
-    </PageHeader>
-  );
-}
-
-function LanguageSelect({ value, onChange }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-bold text-slate-200">Language</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full rounded-xl border border-white/10 bg-raised px-4 text-slate-100 outline-none focus:border-violet-400/60"
-      >
-        {languages.map((language) => (
-          <option key={language} className="bg-slate-950">{language}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ToolCard({ children }) {
-  return (
-    <section className="panel p-5">
-      {children}
-    </section>
-  );
-}
-
-function OutputPanel({ emptyIcon: Icon, emptyTitle, emptyText, loading, output }) {
-  return (
-    <ToolCard>
-      <div className="min-h-[520px] overflow-auto">
-        {loading ? (
-          <div className="flex min-h-[520px] flex-col items-center justify-center text-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/10 border-t-violet-400" />
-            <p className="mt-5 text-slate-400">CodeMind is generating your report...</p>
-          </div>
-        ) : output ? (
-          <ReviewOutput review={output} />
-        ) : (
-          <div className="flex min-h-[520px] flex-col items-center justify-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-violet-500/20 text-violet-300">
-              <Icon size={32} />
-            </div>
-            <h2 className="mt-6 text-2xl font-bold text-white">{emptyTitle}</h2>
-            <p className="mt-3 max-w-md text-slate-400">{emptyText}</p>
-          </div>
-        )}
-      </div>
-    </ToolCard>
-  );
-}
-
-function ErrorSolver() {
-  const [language, setLanguage] = useState("Python");
-  const [code, setCode] = useState(samples.error);
-  const [errorMessage, setErrorMessage] = useState("ZeroDivisionError: division by zero");
-  const [stackTrace, setStackTrace] = useState('File "main.py", line 2, in divide\n  return a / b\nZeroDivisionError: division by zero');
-  const [output, setOutput] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const solve = async () => {
-    try {
-      setLoading(true);
-      const { data } = await api.post("/api/review/error-solver", {
-        language: normalizeLanguage(language),
-        code,
-        errorMessage,
-        stackTrace,
-      });
-      setOutput(data.review);
-      toast.success("Error diagnosis generated");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to solve error");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <MainLayout>
-      <PageTitle title="AI Error Solver" subtitle="Cause, fix, corrected code and prevention tips." action="Solve error" icon={Bug} onAction={solve} loading={loading} />
-      <div className="grid grid-cols-1 gap-7 xl:grid-cols-[0.95fr_1.05fr]">
-        <ToolCard>
-          <LanguageSelect value={language} onChange={setLanguage} />
-          <label className="mt-6 block">
-            <span className="mb-2 block text-sm font-bold text-slate-200">Error message</span>
-            <textarea rows={3} maxLength={4000} value={errorMessage} onChange={(event) => setErrorMessage(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-raised px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
-          </label>
-          <label className="mt-6 block">
-            <span className="mb-2 block text-sm font-bold text-slate-200">Stack trace</span>
-            <textarea rows={5} maxLength={8000} value={stackTrace} onChange={(event) => setStackTrace(event.target.value)} className="w-full resize-none rounded-xl border border-white/10 bg-raised px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
-          </label>
-          <label className="mt-6 block">
-            <span className="mb-2 block text-sm font-bold text-slate-200">Source code</span>
-            <textarea rows={8} value={code} onChange={(event) => { setCode(event.target.value); detectOnPaste(event, language, setLanguage); }} className="w-full resize-none rounded-xl border border-white/10 bg-raised px-4 py-3 font-mono text-sm text-slate-100 outline-none focus:border-violet-400/60" />
-          </label>
-        </ToolCard>
-        <OutputPanel emptyIcon={Bug} emptyTitle="Submit an error to see the diagnosis here." emptyText="CodeMind will explain the root cause, patch the code, and add prevention tips." loading={loading} output={output} />
-      </div>
-    </MainLayout>
-  );
-}
-
-function Refactor() {
-  const [language, setLanguage] = useState("JavaScript");
-  const [beforeCode, setBeforeCode] = useState(samples.refactor);
-  const [afterCode, setAfterCode] = useState("");
-  const [output, setOutput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [score, setScore] = useState(null);
-  const [goals, setGoals] = useState(Object.keys(refactorGoals));
-
-  const toggleGoal = (goal) =>
-    setGoals((current) =>
-      current.includes(goal) ? current.filter((item) => item !== goal) : [...current, goal]
-    );
-
-  const refactor = async () => {
-    try {
-      setLoading(true);
-      const { data } = await api.post("/api/review/refactor", {
-        language: normalizeLanguage(language),
-        code: beforeCode,
-        problemStatement: ["Improve readability.", ...goals.map((goal) => refactorGoals[goal])].join(" "),
-      });
-      setOutput(data.review);
-      setScore(data.report?.qualityScore ?? null);
-      setAfterCode(data.report?.refactoredCode || extractFirstCodeBlock(data.review) || "// Refactored code will appear here.");
-      toast.success("Refactor generated");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to refactor code");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <MainLayout>
-      <PageTitle title="AI Refactoring Engine" subtitle="Clean code conversion, better naming, modularization." action="Refactor now" icon={WandSparkles} onAction={refactor} loading={loading} />
-      <ToolCard>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[220px_repeat(3,1fr)]">
-          <LanguageSelect value={language} onChange={setLanguage} />
-          {Object.keys(refactorGoals).map((goal) => {
-            const on = goals.includes(goal);
-            return (
-              <button key={goal} type="button" role="switch" aria-checked={on} onClick={() => toggleGoal(goal)} className="flex h-20 items-center justify-between rounded-2xl border border-white/10 bg-raised px-4 text-slate-100">
-                {goal}
-                <span className={`h-7 w-12 shrink-0 rounded-full p-1 ${on ? "bg-indigo-500" : "bg-white/15"}`}>
-                  <span className={`block h-5 w-5 rounded-full bg-raised transition ${on ? "translate-x-5" : ""}`} />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </ToolCard>
-      <div className="mt-7 grid items-center gap-6 xl:grid-cols-[1fr_auto_1fr]">
-        <div>
-          <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-slate-400">Before</p></div>
-          <textarea value={beforeCode} onChange={(event) => { setBeforeCode(event.target.value); detectOnPaste(event, language, setLanguage); }} rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-raised p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
-        </div>
-        <button type="button" onClick={refactor} disabled={loading} className="bg-accent-fill mx-auto flex h-16 w-16 items-center justify-center rounded-full text-white disabled:opacity-60"><Send size={24} className="rotate-90 xl:rotate-0" /></button>
-        <div>
-          <div className="mb-3 flex items-center justify-between"><p className="font-bold uppercase tracking-[0.22em] text-indigo-400">After</p>{score !== null && <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">Quality score {score}</span>}</div>
-          <textarea value={afterCode || "// Click Refactor now to generate cleaner code."} readOnly rows={16} className="w-full resize-none rounded-2xl border border-white/10 bg-raised p-4 font-mono text-sm leading-6 text-slate-100 outline-none" />
-        </div>
-      </div>
-      {output && <div className="mt-7"><ToolCard><ReviewOutput review={output} /></ToolCard></div>}
-    </MainLayout>
-  );
-}
-
-function Complexity() {
-  const [language, setLanguage] = useState("JavaScript");
-  const [code, setCode] = useState(samples.complexity);
-  const [output, setOutput] = useState("");
-  const [report, setReport] = useState(null);
-  const [loading, setLoading] = useState(false);
-
-  const analyze = async () => {
-    try {
-      setLoading(true);
-      const { data } = await api.post("/api/review/complexity", {
-        language: normalizeLanguage(language),
-        code,
-      });
-      setOutput(data.review);
-      setReport(data.report);
-      toast.success("Complexity report generated");
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to analyze complexity");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <MainLayout>
-      <PageTitle title="Complexity Analyzer" subtitle="Time / space complexity, inefficient loops, recursion tips." action="Analyze" icon={Gauge} onAction={analyze} loading={loading} />
-      <div className="grid grid-cols-1 gap-7 xl:grid-cols-[1fr_0.95fr]">
-        <ToolCard>
-          <LanguageSelect value={language} onChange={setLanguage} />
-          <textarea value={code} onChange={(event) => { setCode(event.target.value); detectOnPaste(event, language, setLanguage); }} rows={18} className="mt-6 w-full resize-none rounded-2xl border border-white/10 bg-raised p-4 font-mono text-sm leading-6 text-slate-100 outline-none focus:border-violet-400/60" />
-        </ToolCard>
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-5">
-            {[["Time", report?.complexity?.time || "Run analyzer", "text-amber-300"], ["Space", report?.complexity?.space || "Run analyzer", "text-emerald-300"]].map(([title, value, color]) => (
-              <ToolCard key={title}><p className="text-xs font-medium text-slate-400">{title} complexity</p><p className={`mt-3 font-semibold ${color}`}>{value}</p></ToolCard>
-            ))}
-          </div>
-          <ToolCard>
-            <h2 className="flex items-center gap-3 text-xl font-bold text-white"><Gauge size={22} className="text-indigo-400" />Growth chart</h2>
-            <div className="mt-6 rounded-2xl bg-raised p-5"><BigOChart time={report?.complexity?.time} /></div>
-          </ToolCard>
-          <ToolCard>{loading ? <p className="text-slate-400">Analyzing...</p> : output ? <ReviewOutput review={output} /> : <p className="text-slate-400">Run analysis to see inefficient loops and recursion tips.</p>}</ToolCard>
-        </div>
-      </div>
-    </MainLayout>
-  );
-}
+// Milliseconds, for timing a run.
+const now = () => performance.now();
 
 function CodeEditor() {
   // Filled in when a saved snippet is opened.
@@ -307,6 +51,10 @@ function CodeEditor() {
   const [loading, setLoading] =
     useState(false);
 
+  // How the last run went: { ok, seconds }.
+  const [status, setStatus] = useState(null);
+  const [cursor, setCursor] = useState({ line: 1, column: 1 });
+
   const lineCount = useMemo(
     () =>
       code.split("\n").length,
@@ -322,7 +70,17 @@ function CodeEditor() {
 
   const runnableIds = runnable.map(([, id]) => id);
 
-  const handleMount = detectOnEditorPaste(setLanguage, runnableIds);
+  const detectPaste = detectOnEditorPaste(setLanguage, runnableIds);
+  const handleMount = (editor, monaco) => {
+    detectPaste(editor, monaco);
+    editor.onDidChangeCursorPosition(({ position }) => setCursor({ line: position.lineNumber, column: position.column }));
+  };
+
+  const copyOutput = () =>
+    navigator.clipboard
+      .writeText(output)
+      .then(() => toast.success("Output copied"))
+      .catch(() => toast.error("Could not copy"));
 
   const runCode = async () => {
     if (detectLanguage(code) === "typescript") {
@@ -333,11 +91,15 @@ function CodeEditor() {
     // Typed code can differ from the picker too, so check before running.
     const target = autoSelectLanguage(code, language, setLanguage, runnableIds);
 
+    const started = now();
+    const took = () => ((now() - started) / 1000).toFixed(1);
+
     try {
 
       setLoading(true);
 
       setOutput("");
+      setStatus(null);
 
       const { data } =
         await api.post(
@@ -353,17 +115,14 @@ function CodeEditor() {
           "No output"
       );
 
-      toast.success(
-        "Code executed"
-      );
+      setStatus({ ok: true, seconds: took() });
 
     } catch (error) {
-
-      console.log(error);
 
       setOutput(
         "Execution failed"
       );
+      setStatus({ ok: false, seconds: took() });
 
       toast.error(
         error.response?.data
@@ -393,7 +152,9 @@ function CodeEditor() {
         <button type="button" onClick={() => setPrefs(saveEditorPrefs({ theme: theme === "vs-dark" ? "light" : "vs-dark" }))} aria-label={`Editor theme: ${theme === "vs-dark" ? "dark" : "light"}`} className="btn btn-secondary">
           {theme === "vs-dark" ? <Moon size={15} /> : <Sun size={15} />}
         </button>
-        <span className="text-xs text-subtle">{lineCount} {lineCount === 1 ? "line" : "lines"}</span>
+        <select value={prefs.fontSize} onChange={(event) => setPrefs(saveEditorPrefs({ fontSize: Number(event.target.value) }))} aria-label="Font size" className="field w-auto">
+          {FONT_SIZES.map((size) => <option key={size} value={size}>{size} px</option>)}
+        </select>
         <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
           <SnippetSaver opened={opened} language={language} code={code} />
         </div>
@@ -407,7 +168,8 @@ function CodeEditor() {
         style={{ "--output": `${outputWidth}px` }}
         className="flex flex-col gap-3 xl:h-[calc(100dvh-128px)] xl:min-h-[420px] xl:flex-row xl:gap-0"
       >
-        <section aria-label="Your code" className="panel h-[60vh] min-w-0 overflow-hidden py-px xl:h-auto xl:flex-1">
+        <section aria-label="Your code" className="panel flex h-[60vh] min-w-0 flex-col overflow-hidden xl:h-auto xl:flex-1">
+          <div className="min-h-0 flex-1">
           <Editor
             height="100%"
             onMount={handleMount}
@@ -424,6 +186,12 @@ function CodeEditor() {
               padding: { top: 12 },
             }}
           />
+          </div>
+          <div className="flex shrink-0 gap-4 border-t border-line px-3 py-1 text-xs text-subtle">
+            <span>{languageNames[language] || language}</span>
+            <span>Ln {cursor.line}, Col {cursor.column}</span>
+            <span>{lineCount} {lineCount === 1 ? "line" : "lines"}</span>
+          </div>
         </section>
 
         <Resizer label="Resize the console" edge="right" width={outputWidth} onChange={setOutputWidth} min={260} max={900} className="hidden xl:flex" />
@@ -432,6 +200,15 @@ function CodeEditor() {
           <h2 className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs font-semibold text-muted">
             <Terminal size={14} />
             Console
+            {status && !loading && (
+              <span role="status" className={`font-normal ${status.ok ? "text-success" : "text-danger"}`}>
+                {status.ok ? "Finished" : "Failed"} in {status.seconds} s
+              </span>
+            )}
+            <span className="ml-auto flex gap-1">
+              <button type="button" onClick={copyOutput} disabled={!output} aria-label="Copy output" title="Copy output" className="cursor-pointer rounded p-1 text-muted hover:bg-hover hover:text-fg disabled:cursor-default disabled:opacity-40"><Copy size={14} /></button>
+              <button type="button" onClick={() => { setOutput(""); setStatus(null); }} disabled={!output} aria-label="Clear output" title="Clear output" className="cursor-pointer rounded p-1 text-muted hover:bg-hover hover:text-fg disabled:cursor-default disabled:opacity-40"><Eraser size={14} /></button>
+            </span>
           </h2>
           <div className="min-h-0 flex-1 overflow-auto bg-canvas p-3 font-mono text-[13px] text-fg">
             {loading ? (
@@ -446,4 +223,4 @@ function CodeEditor() {
   );
 }
 
-export { CodeEditor, Complexity, ErrorSolver, Refactor };
+export default CodeEditor;

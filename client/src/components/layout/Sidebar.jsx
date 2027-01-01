@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 
+import { AuthContext } from "../../context/auth-context";
 import Logo from "../ui/Logo";
 import { isActive, navGroups, settingsItem } from "./nav";
 
@@ -19,7 +20,7 @@ function NavItem({ item: [name, Icon, path], collapsed, onNavigate }) {
       title={collapsed ? name : undefined}
       className={`flex h-8 items-center gap-2.5 rounded-md text-[13px] font-medium pointer-coarse:h-10 ${
         collapsed ? "justify-center" : "px-2.5"
-      } ${active ? "bg-raised text-fg" : "text-muted hover:bg-raised hover:text-fg"}`}
+      } ${active ? "bg-accent-fill/15 text-fg" : "text-muted hover:bg-hover hover:text-fg"}`}
     >
       <Icon size={16} className={`shrink-0 ${active ? "text-accent" : ""}`} />
       <span className={collapsed ? "sr-only" : "truncate"}>{name}</span>
@@ -28,6 +29,8 @@ function NavItem({ item: [name, Icon, path], collapsed, onNavigate }) {
 }
 
 function SidebarContent({ collapsed = false, onNavigate, action }) {
+  const { logout } = useContext(AuthContext);
+
   return (
     <>
       <div className={`flex h-12 shrink-0 items-center justify-between border-b border-line ${collapsed ? "justify-center" : "px-3"}`}>
@@ -38,7 +41,6 @@ function SidebarContent({ collapsed = false, onNavigate, action }) {
               <span className="block truncate text-[15px] font-bold tracking-tight text-fg">
                 CodeMind<span className="text-accent">.AI</span>
               </span>
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.2em] text-subtle">AI Engine</span>
             </span>
           )}
         </Link>
@@ -48,7 +50,7 @@ function SidebarContent({ collapsed = false, onNavigate, action }) {
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {navGroups.map(([title, items], index) => (
           <nav key={title} aria-label={title} className={`space-y-0.5 ${index ? (collapsed ? "mt-2 border-t border-line pt-2" : "mt-4") : ""}`}>
-            {!collapsed && <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">{title}</p>}
+            {!collapsed && <p className="px-2.5 pb-1 text-xs font-medium text-subtle">{title}</p>}
             {items.map((item) => (
               <NavItem key={item[2]} item={item} collapsed={collapsed} onNavigate={onNavigate} />
             ))}
@@ -56,8 +58,12 @@ function SidebarContent({ collapsed = false, onNavigate, action }) {
         ))}
       </div>
 
-      <nav aria-label="Settings" className="shrink-0 border-t border-line p-2">
+      <nav aria-label="Account" className="shrink-0 space-y-0.5 border-t border-line p-2">
         <NavItem item={settingsItem} collapsed={collapsed} onNavigate={onNavigate} />
+        <button type="button" onClick={logout} title={collapsed ? "Sign out" : undefined} className={`flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md text-[13px] font-medium text-muted hover:bg-hover hover:text-fg pointer-coarse:h-10 ${collapsed ? "justify-center" : "px-2.5"}`}>
+          <LogOut size={16} className="shrink-0" />
+          <span className={collapsed ? "sr-only" : ""}>Sign out</span>
+        </button>
       </nav>
     </>
   );
@@ -105,7 +111,7 @@ function Drawer({ onClose }) {
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
       <button type="button" tabIndex={-1} aria-label="Close sidebar" className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <aside ref={panel} role="dialog" aria-modal="true" aria-label="Navigation" className="relative flex h-full w-64 flex-col border-r border-line bg-surface">
+      <aside ref={panel} role="dialog" aria-modal="true" aria-label="Navigation" className="relative flex h-full w-64 flex-col border-r border-line bg-sidebar">
         <SidebarContent
           onNavigate={onClose}
           action={
@@ -132,7 +138,7 @@ function Sidebar({ mobileOpen, onCloseMobile }) {
 
   return (
     <>
-      <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface lg:flex ${collapsed ? "w-14" : "w-56"}`}>
+      <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line lg:flex ${collapsed ? "w-14" : "w-56"}`}>
         <SidebarContent collapsed={collapsed} />
         <div className="shrink-0 border-t border-line p-2">
           <button type="button" onClick={toggle} aria-label={label} title={label} className={`flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md text-[13px] text-subtle hover:bg-raised hover:text-fg ${collapsed ? "justify-center" : "px-2.5"}`}>

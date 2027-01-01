@@ -26,18 +26,18 @@ function SearchPanel({ projectId, onOpen }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <form onSubmit={search} className="flex gap-2 border-b border-white/10 p-2">
+      <form onSubmit={search} className="flex gap-2 border-b border-line p-2">
         <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={200} placeholder="Search the code" aria-label="Search the code" className="field min-w-0 flex-1" />
         <button type="submit" disabled={searching} aria-label="Search" className="btn btn-secondary px-3"><Search size={15} /></button>
       </form>
       <ul className="min-h-0 flex-1 overflow-auto p-2">
-        {results?.length === 0 && <li className="p-2 text-sm text-slate-500">Nothing found.</li>}
+        {results?.length === 0 && <li className="p-2 text-sm text-subtle">Nothing found.</li>}
         {results?.map((result) => (
           <li key={`${result.path}:${result.startLine}`}>
-            <button type="button" onClick={() => onOpen(result.path, result)} className="w-full cursor-pointer rounded-lg p-2 text-left hover:bg-white/5">
-              <p className="truncate text-sm font-medium text-slate-200">{result.symbol || result.path.split("/").at(-1)}</p>
-              <p className="truncate font-mono text-xs text-slate-500">{result.path}:{result.startLine}</p>
-              <pre className="mt-1 overflow-hidden text-xs text-slate-400">{result.snippet}</pre>
+            <button type="button" onClick={() => onOpen(result.path, result)} className="w-full cursor-pointer rounded-lg p-2 text-left hover:bg-hover">
+              <p className="truncate text-sm font-medium text-fg">{result.symbol || result.path.split("/").at(-1)}</p>
+              <p className="truncate font-mono text-xs text-subtle">{result.path}:{result.startLine}</p>
+              <pre className="mt-1 overflow-hidden text-xs text-muted">{result.snippet}</pre>
             </button>
           </li>
         ))}

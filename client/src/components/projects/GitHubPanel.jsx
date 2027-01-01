@@ -44,17 +44,17 @@ function Repositories({ installationId, disabled }) {
     }
   };
 
-  if (!list.repositories) return <p role="status" className="py-4 text-sm text-slate-400">Loading repositories...</p>;
+  if (!list.repositories) return <p role="status" className="py-4 text-sm text-muted">Loading repositories...</p>;
 
   return (
     <>
-      {list.repositories.length === 0 && <p className="py-4 text-sm text-slate-400">No repositories to show. Choose which ones the app may read.</p>}
-      <ul className="max-h-72 divide-y divide-white/10 overflow-auto">
+      {list.repositories.length === 0 && <p className="py-4 text-sm text-muted">No repositories to show. Choose which ones the app may read.</p>}
+      <ul className="max-h-72 divide-y divide-line overflow-auto">
         {list.repositories.map((repo) => (
           <li key={repo.id} className="flex items-center gap-3 py-2">
-            <span className="min-w-0 flex-1 break-all text-sm text-slate-200">
+            <span className="min-w-0 flex-1 break-all text-sm text-fg">
               {repo.fullName}
-              {repo.private && <Lock size={12} aria-label="private" className="ml-2 inline text-slate-500" />}
+              {repo.private && <Lock size={12} aria-label="private" className="ml-2 inline text-subtle" />}
             </span>
             <button type="button" onClick={() => bring(repo.fullName)} disabled={disabled || Boolean(importing)} className="btn btn-secondary">
               {importing === repo.fullName ? "Importing..." : "Import"}
@@ -95,8 +95,8 @@ export default function GitHubPanel({ full }) {
   return (
     <section aria-label="Import from GitHub" className="panel mt-6 p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <GitBranch size={18} className="text-violet-300" />
-        <h2 className="mr-auto font-semibold text-white">{connection ? `GitHub: ${connection.login}` : "Import from GitHub"}</h2>
+        <GitBranch size={18} className="text-accent" />
+        <h2 className="mr-auto font-semibold text-fg">{connection ? `GitHub: ${connection.login}` : "Import from GitHub"}</h2>
         {connection ? (
           <>
             <button type="button" onClick={() => goToGithub("installUrl")} className="btn btn-secondary">Choose repositories</button>
@@ -109,9 +109,9 @@ export default function GitHubPanel({ full }) {
       </div>
 
       {!connection ? (
-        <p className="mt-2 text-sm text-slate-400">Import a repository and keep it up to date. CodeMind can only read the repositories you choose.</p>
+        <p className="mt-2 text-sm text-muted">Import a repository and keep it up to date. CodeMind can only read the repositories you choose.</p>
       ) : installations.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-400">The CodeMind app isn't installed on any account yet. Press Choose repositories.</p>
+        <p className="mt-3 text-sm text-muted">The CodeMind app isn't installed on any account yet. Press Choose repositories.</p>
       ) : (
         <div className="mt-3">
           {installations.length > 1 && (

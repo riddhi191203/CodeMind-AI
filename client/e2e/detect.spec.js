@@ -21,7 +21,7 @@ test("pasted or typed code selects its language", async ({ page, context }) => {
   };
 
   await page.goto("/editor");
-  const picker = page.locator("select");
+  const picker = page.getByLabel("Language", { exact: true });
   const editor = page.locator(".monaco-editor").first();
 
   await paste(editor, 'def greet():\n    print("hi")\n');
@@ -41,6 +41,6 @@ test("pasted or typed code selects its language", async ({ page, context }) => {
   await expect(page.locator("select")).toHaveValue("cpp");
 
   await page.goto("/complexity");
-  await paste(page.locator("textarea"), "def f(n):\n    return n\n");
-  await expect(page.locator("select")).toHaveValue("Python");
+  await paste(page.locator(".monaco-editor").first(), "def f(n):\n    return n\n");
+  await expect(page.locator("select")).toHaveValue("python");
 });

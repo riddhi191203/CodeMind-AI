@@ -11,10 +11,12 @@
     "test": "node --test src/**/*.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^6.0.2",
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
     "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/vite": "^4.3.0",
+    "@xyflow/react": "^13.1.0",
     "axios": "^1.16.1",
-    "framer-motion": "^12.39.0",
     "html2canvas": "^1.4.1",
     "html2pdf.js": "^0.14.0",
     "jspdf": "^4.2.1",
@@ -28,6 +30,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.2.14",

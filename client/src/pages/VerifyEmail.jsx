@@ -37,8 +37,8 @@ function VerifyEmail() {
             {state === "sending" ? "Confirming..." : "Confirm my email"}
           </button>
           {error && (
-            <p role="alert" className="mt-4 text-sm text-rose-300">
-              {error} <Link to={next} className="font-semibold text-violet-300">Sign in to send a new one.</Link>
+            <p role="alert" className="mt-4 text-sm text-danger">
+              {error} <Link to={next} className="font-semibold text-accent">Sign in to send a new one.</Link>
             </p>
           )}
         </>

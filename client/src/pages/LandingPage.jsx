@@ -1,124 +1,225 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeftRight, ArrowRight, Bug, Code2, Gauge, GitCompare, LineChart, MessageSquare, Share2 } from "lucide-react";
+import { Menu } from "lucide-react";
 
-import ReviewPreview from "../components/ReviewPreview";
+import { Citation, Code, Preview, Tree, Workspace } from "../components/landing/Previews";
 import Brand from "../components/ui/Brand";
+import Tabs from "../components/ui/Tabs";
+import { PROJECTS_ENABLED } from "../features";
 
-const languages = ["JavaScript", "TypeScript", "Python", "Java", "C++", "C", "Go", "Rust", "PHP"];
+const SOURCE = "https://github.com/riddhi191203/CodeMind-AI";
 
-// The third entry widens a card on large screens so the grid fills evenly.
+const nav = [
+  ["Product", "#product"],
+  ["Features", "#features"],
+  ["How it works", "#how"],
+  ...(PROJECTS_ENABLED ? [["GitHub", "#github"]] : []),
+  ["FAQ", "#faq"],
+];
+
+// [preview, title, text, grid width, needs projects]
 const features = [
-  [Code2, "AI code review", "A quality score, security risks and concrete suggestions for any snippet or file.", "lg:col-span-2"],
-  [Bug, "Error solver", "Paste a stack trace and get the root cause with a corrected version."],
-  [GitCompare, "Side-by-side diffs", "See exactly which lines changed before you copy them."],
-  [ArrowLeftRight, "Code translator", "Convert a program between nine languages and compare both versions.", "lg:col-span-2"],
-  [Gauge, "Complexity analysis", "Time and space complexity, explained and charted."],
-  [MessageSquare, "AI chat", "Ask follow-up questions about code, errors or DSA."],
-  [Share2, "Shareable reports", "Turn a report into a public link, and switch it off any time."],
-  [LineChart, "Progress dashboard", "Track your quality score over time and see what you review most.", "lg:col-span-3"],
+  ["review", "AI code review", "A quality score, security risks and concrete suggestions.", "lg:col-span-3"],
+  ["error", "Error solver", "Paste a stack trace and get the likely cause with a corrected version.", "lg:col-span-3"],
+  ["chat", "Questions about your project", "Answers cite the files and lines they come from, and citations are checked.", "lg:col-span-4", true],
+  ["refactor", "Refactoring", "Cleaner names and smaller functions, shown as a change you can compare.", "lg:col-span-2"],
+  ["translate", "Translation", "Convert between nine languages, with notes on behaviour differences.", "lg:col-span-2"],
+  ["complexity", "Complexity analysis", "Time and space complexity, explained and charted.", "lg:col-span-2"],
+  ["architecture", "Architecture view", "Which folders import which, plus circular imports. No AI involved.", "lg:col-span-2", true],
+  ["docs", "Documentation", "Overview, onboarding, API routes and code reference.", "lg:col-span-2", true],
+  ["pulls", "Pull request review", "A draft review from the diff. Nothing is posted until you confirm.", "lg:col-span-2", true],
+  ["editor", "Browser editor", "Write and run code, then save it as a snippet.", "lg:col-span-2"],
+].filter((item) => PROJECTS_ENABLED || !item[4]);
+
+const steps = PROJECTS_ENABLED
+  ? [
+      ["Connect or upload", "Import a repository from GitHub, or upload a ZIP. You can also just paste code."],
+      ["Explore and analyse", "Browse files, search, ask questions and see how folders depend on each other."],
+      ["Improve the code", "Get reviews, fixes and tests, then compare the changes before you use them."],
+    ]
+  : [
+      ["Paste or upload", "Add your code. The language is detected for you."],
+      ["Analyse", "Review it, solve an error or check its complexity."],
+      ["Improve the code", "Compare the changes, copy what you want and find the report later."],
+    ];
+
+const showcase = {
+  files: ["File explorer", "Browse the whole project, search it, and open any file with its functions and imports listed."],
+  ask: ["Assistant", "Ask about the code. Each answer links to the lines it used, and warns you about any it cannot match."],
+  map: ["Architecture", "A diagram of folder imports built from your code, with circular imports called out."],
+  docs: ["Documentation", "API routes and code reference come straight from the code. Overview and onboarding are written by AI."],
+};
+
+const showcasePicture = {
+  files: (
+    <div className="grid sm:grid-cols-[220px_1fr]">
+      <Tree className="border-line bg-sidebar sm:border-r" />
+      <Code className="bg-canvas" lines={[["import { charge } from \"./payment.js\";", "dim"], [""], ["export async function checkout(cart) {"], ["  return charge(total(cart.items));"], ["}"]]} />
+    </div>
+  ),
+  ask: (
+    <div className="space-y-3 p-5 text-sm">
+      <p className="ml-auto w-fit rounded-lg bg-raised px-3 py-2">What happens if the payment fails?</p>
+      <p className="max-w-lg text-muted">checkout() does not catch the error from charge(), so it reaches the route handler.</p>
+      <p className="flex flex-wrap gap-2"><Citation>services/cart.js:10-12</Citation><Citation>routes/orders.js:20-24</Citation></p>
+    </div>
+  ),
+  map: <div className="mx-auto max-w-xl py-4"><Preview name="architecture" /></div>,
+  docs: <Preview name="docs" />,
+};
+
+const questions = [
+  ["Which languages are supported?", "Review and translation work with JavaScript, TypeScript, Python, Java, C++, C, Go, Rust and PHP. The editor runs all of these except TypeScript. Import links in projects are followed for JavaScript, TypeScript and Python."],
+  ["Is my code private?", `Reports stay private unless you share them, and you can switch a share link off.${PROJECTS_ENABLED ? " A project is visible only to its owner, and secret files are left out when it is imported." : ""}`],
+  ["What is sent to the AI?", "The code you submit goes to our AI provider, Groq. For project questions, only the parts of the code that were retrieved for your question are sent."],
+  ["Where does my code run?", `Code you run in the editor is executed by JDoodle, not on the CodeMind server.${PROJECTS_ENABLED ? " Project tests run on GitHub Actions in your own repository." : ""}`],
+  ["Are there limits?", `By default each account has 25 AI requests and 10 code runs a day, resetting at midnight UTC. There is also a daily limit for the whole app.${PROJECTS_ENABLED ? " Accounts can have 5 projects, with a ZIP of up to 25 MB." : ""}`],
+  ["Can I delete my data?", "Yes. You can delete individual reports and snippets, or delete your whole account from Settings."],
 ];
 
-const steps = [
-  ["Paste or upload", "Drop in your code. The language is detected for you."],
-  ["Pick a tool", "Review, fix, refactor, translate or analyse it."],
-  ["Compare and keep", "Check the diff, copy what you want and find the report later."],
-];
+const section = "mx-auto max-w-6xl scroll-mt-16 px-5 py-16 sm:py-24";
+const heading = "text-2xl font-semibold tracking-tight sm:text-3xl";
+const lead = "mt-3 max-w-xl text-muted";
 
-const sectionClass = "mx-auto max-w-6xl scroll-mt-20 px-5 py-16 sm:py-20";
-const headingClass = "text-2xl font-bold tracking-tight sm:text-3xl";
+function Showcase() {
+  const [tab, setTab] = useState("files");
+
+  return (
+    <section id="product" className={`${section} border-t border-line`}>
+      <h2 className={heading}>One workspace for a whole codebase</h2>
+      <p className={lead}>{showcase[tab][1]}</p>
+      <div className="mt-6">
+        <Tabs label="Workspace areas" value={tab} onChange={setTab} tabs={Object.entries(showcase).map(([key, [name]]) => [key, name])} />
+      </div>
+      <figure role="tabpanel" aria-label={showcase[tab][0]} className="panel mt-4 min-h-56 overflow-hidden">
+        {showcasePicture[tab]}
+        <figcaption className="border-t border-line px-3 py-2 text-xs text-subtle">Illustrative sample</figcaption>
+      </figure>
+    </section>
+  );
+}
 
 function LandingPage() {
   return (
-    <div className="min-h-screen bg-canvas text-white">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-canvas/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+    <div className="min-h-screen bg-canvas text-fg">
+      <a href="#main" className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50">Skip to content</a>
+
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-5">
           <Brand />
-          <nav className="hidden gap-8 text-sm text-slate-400 md:flex">
-            <a href="#features" className="hover:text-white">Features</a>
-            <a href="#how" className="hover:text-white">How it works</a>
-            <a href="#languages" className="hover:text-white">Languages</a>
+          <nav aria-label="Main" className="hidden gap-6 text-sm text-muted md:flex">
+            {nav.map(([label, href]) => <a key={href} href={href} className="hover:text-fg">{label}</a>)}
           </nav>
           <div className="flex items-center gap-2">
-            <Link to="/login" className="hidden px-3 text-sm font-semibold text-slate-300 hover:text-white sm:block">Sign in</Link>
-            <Link to="/register" className="btn btn-primary whitespace-nowrap max-sm:!px-3 max-sm:!text-sm">Get started</Link>
+            <Link to="/login" className="hidden px-2 text-sm font-medium text-muted hover:text-fg sm:block">Sign in</Link>
+            <Link to="/register" className="btn btn-primary whitespace-nowrap">Get started</Link>
+            <details className="relative md:hidden" onClick={(event) => event.target.closest("a") && event.currentTarget.removeAttribute("open")}>
+              <summary aria-label="Menu" className="btn btn-secondary list-none px-2 [&::-webkit-details-marker]:hidden"><Menu size={18} /></summary>
+              <nav aria-label="Menu" className="panel absolute right-0 mt-2 w-44 bg-raised py-1 text-sm">
+                {[...nav, ["Sign in", "/login"]].map(([label, href]) => <a key={href} href={href} className="block px-4 py-2 text-muted hover:bg-hover hover:text-fg">{label}</a>)}
+              </nav>
+            </details>
           </div>
         </div>
       </header>
 
-      <main>
-        <section className="code-grid border-b border-white/10">
-          <div className="bg-[radial-gradient(ellipse_at_top,rgba(47,111,228,0.18),transparent_65%)] px-5 py-16 text-center sm:py-20">
-            <h1 className="mx-auto max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl sm:leading-[1.08]">
-              Code review that <span className="block text-violet-300">shows you the fix</span>
-            </h1>
-            <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-400 sm:text-lg">
-              CodeMind reviews your code, explains errors and refactors messy functions across nine languages.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link to="/register" className="btn btn-primary px-6">
-                Start reviewing free<ArrowRight size={16} />
-              </Link>
-              <Link to="/login" className="btn btn-secondary px-6">Sign in</Link>
-            </div>
-            <div className="mx-auto mt-14 max-w-2xl">
-              <ReviewPreview />
-            </div>
+      <main id="main">
+        <section className="mx-auto max-w-6xl px-5 pb-16 pt-14 sm:pt-20">
+          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+            Understand your codebase. Build with confidence.
+          </h1>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-muted">
+            Review, debug, refactor and explore your projects with an AI-powered development workspace that understands your code.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/register" className="btn btn-primary h-10 px-5">Get started</Link>
+            <a href="#features" className="btn btn-secondary h-10 px-5">Explore features</a>
+          </div>
+          <div className="mt-12">
+            <Workspace />
           </div>
         </section>
 
-        <section id="features" className={sectionClass}>
-          <h2 className={headingClass}>One workspace for the whole loop</h2>
-          <p className="mt-2 text-slate-400">From a broken stack trace to a report you can share.</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(([Icon, title, text, span = ""]) => (
-              <article key={title} className={`panel p-6 transition-colors hover:border-violet-400/40 ${span}`}>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
-                  <Icon size={19} />
-                </span>
-                <h3 className="mt-4 font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-slate-400">{text}</p>
-              </article>
+        <section id="features" className={`${section} border-t border-line`}>
+          <h2 className={heading}>What you can do with it</h2>
+          <p className={lead}>The pictures show sample code, not real results.</p>
+          <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            {features.map(([key, title, text, width]) => (
+              <li key={key} className={`panel flex min-w-0 flex-col overflow-hidden ${width}`}>
+                <div className="px-4 pt-4">
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted">{text}</p>
+                </div>
+                <div className="mt-auto pt-3">
+                  <div aria-hidden="true" className="mx-4 mb-4 overflow-hidden rounded-lg border border-line bg-sidebar"><Preview name={key} /></div>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        <section id="how" className={`${sectionClass} border-t border-white/10`}>
-          <h2 className={headingClass}>How it works</h2>
+        <section id="how" className={`${section} border-t border-line`}>
+          <h2 className={heading}>How it works</h2>
           <ol className="mt-8 grid gap-8 md:grid-cols-3">
             {steps.map(([title, text], index) => (
-              <li key={title} className="border-t-2 border-violet-500/50 pt-4">
-                <span className="font-mono text-xs text-violet-300">Step {index + 1}</span>
+              <li key={title} className="border-t border-line-strong pt-4">
+                <span className="font-mono text-sm text-accent">{index + 1}</span>
                 <h3 className="mt-2 font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-slate-400">{text}</p>
+                <p className="mt-1.5 text-sm leading-6 text-muted">{text}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section id="languages" className={`${sectionClass} border-t border-white/10`}>
-          <h2 className={headingClass}>Works in your language</h2>
-          <ul className="mt-6 flex flex-wrap gap-2.5">
-            {languages.map((language) => (
-              <li key={language} className="panel px-4 py-2 font-mono text-sm text-slate-300">{language}</li>
+        {PROJECTS_ENABLED && (
+          <>
+            <Showcase />
+            <section id="github" className={`${section} grid gap-8 border-t border-line md:grid-cols-2`}>
+              <div>
+                <h2 className={heading}>Works with your GitHub repositories</h2>
+                <p className={lead}>Connect through a GitHub App and choose which repositories it can see. CodeMind does not store a GitHub token.</p>
+              </div>
+              <ul className="divide-y divide-line text-sm leading-6 text-muted">
+                <li className="py-3"><strong className="font-medium text-fg">Sync.</strong> A push to the default branch queues an update, and Sync fetches it on demand.</li>
+                <li className="py-3"><strong className="font-medium text-fg">Pull requests.</strong> Review the diff with AI and choose which comments to post. It never approves or merges.</li>
+                <li className="py-3"><strong className="font-medium text-fg">Tests.</strong> Run generated tests on GitHub Actions in your repository, using your minutes.</li>
+              </ul>
+            </section>
+          </>
+        )}
+
+        <section id="faq" className={`${section} border-t border-line`}>
+          <h2 className={heading}>Questions</h2>
+          <div className="mt-6 max-w-3xl divide-y divide-line border-y border-line">
+            {questions.map(([question, answer]) => (
+              <details key={question}>
+                <summary className="cursor-pointer py-4 font-medium hover:text-accent">{question}</summary>
+                <p className="pb-4 text-sm leading-7 text-muted">{answer}</p>
+              </details>
             ))}
-          </ul>
+          </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-5 pb-16">
-          <div className="panel flex flex-col items-center gap-5 px-6 py-12 text-center">
-            <h2 className={headingClass}>Review your first file</h2>
-            <p className="text-sm text-slate-400">Create a free account and paste in some code.</p>
-            <Link to="/register" className="btn btn-primary px-6">
-              Create free account<ArrowRight size={16} />
-            </Link>
+        <section className={`${section} border-t border-line`}>
+          <h2 className={heading}>Bring some code</h2>
+          <p className={lead}>Create an account and run your first review.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/register" className="btn btn-primary h-10 px-5">Get started</Link>
+            <Link to="/login" className="btn btn-secondary h-10 px-5">Sign in</Link>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-white/10">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-slate-500">
-          <span>CodeMind AI</span>
-          <a href="https://github.com/riddhi191203/CodeMind-AI" target="_blank" rel="noreferrer" className="hover:text-white">Source code on GitHub</a>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-6 px-5 py-8 text-sm text-muted">
+          <Brand />
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+            {nav.map(([label, href]) => <a key={href} href={href} className="hover:text-fg">{label}</a>)}
+            <Link to="/login" className="hover:text-fg">Sign in</Link>
+            <Link to="/register" className="hover:text-fg">Create account</Link>
+            <a href={SOURCE} target="_blank" rel="noreferrer" className="hover:text-fg">Source code</a>
+            <a href={`${SOURCE}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="hover:text-fg">MIT license</a>
+          </nav>
         </div>
       </footer>
     </div>

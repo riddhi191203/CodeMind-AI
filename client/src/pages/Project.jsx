@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Code2, PanelLeft, PanelRight, RefreshCw, Sparkles, Upload } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Code2, Copy, FileCode, PanelLeft, PanelRight, RefreshCw, Sparkles, Upload, X } from "lucide-react";
 import toast from "react-hot-toast";
 
 import ArchitecturePanel from "../components/projects/ArchitecturePanel";
@@ -21,6 +21,7 @@ import MainLayout from "../layouts/MainLayout";
 import { syncProject } from "../services/github.api";
 import { getFile, getProject, getTree, listProjects, uploadArchive } from "../services/projects.api";
 import { languageNames } from "../utils/detectLanguage";
+import { fileIcon } from "../utils/fileIcons";
 import { getEditorPrefs } from "../utils/editorPrefs";
 
 // Keep in step with the server's limits.
@@ -33,16 +34,16 @@ function ImportSummary({ summary }) {
   const { added, changed, unchanged, removed, skipped } = summary;
 
   return (
-    <details className="panel mt-3 px-4 py-3 text-sm text-slate-300">
+    <details className="panel mt-3 px-4 py-3 text-sm text-fg">
       <summary className="cursor-pointer">
         Last upload: {added} added, {changed} changed, {unchanged} unchanged, {removed} removed, {skipped.count} left out
       </summary>
       {skipped.count > 0 && (
         <div className="mt-3">
-          <p className="text-slate-400">
+          <p className="text-muted">
             {Object.entries(skipped.reasons).map(([reason, count]) => `${reason}: ${count}`).join(" · ")}
           </p>
-          <ul className="mt-2 max-h-40 overflow-auto font-mono text-xs text-slate-500">
+          <ul className="mt-2 max-h-40 overflow-auto font-mono text-xs text-subtle">
             {skipped.samples.map((item) => (
               <li key={item.path} className="break-all">{item.path} ({item.reason})</li>
             ))}
@@ -67,13 +68,40 @@ function FileOutline({ file, onJump, onOpen }) {
     );
 
   return (
-    <div className="flex flex-wrap gap-2 border-b border-white/10 px-4 py-2">
+    <div className="flex flex-wrap gap-2 border-b border-line px-4 py-2">
       {choose("Symbols", symbols.map((symbol, index) => [index, `${symbol.name} (${symbol.kind})`]), (index) => onJump(symbols[index]))}
       {choose("Imports", imports.map((path) => [path, path]), onOpen)}
       {choose("Imported by", importedBy.map((path) => [path, path]), onOpen)}
     </div>
   );
 }
+
+function FileTabs({ paths, active, onOpen, onClose }) {
+  return (
+    <div className="flex shrink-0 overflow-x-auto border-b border-line bg-canvas" aria-label="Open files" role="group">
+      {paths.map((path) => {
+        const name = path.split("/").at(-1);
+        const { Icon, color } = fileIcon(path);
+        return (
+          <div key={path} className={`flex shrink-0 items-center border-r border-line ${path === active ? "bg-surface shadow-[inset_0_2px_0_var(--color-accent)]" : ""}`}>
+            <button type="button" onClick={() => onOpen(path)} aria-current={path === active ? "true" : undefined} title={path} className={`flex cursor-pointer items-center gap-1.5 py-2 pl-3 pr-1 text-xs ${path === active ? "text-fg" : "text-muted hover:text-fg"}`}>
+              <Icon size={13} className={color} />
+              {name}
+            </button>
+            <button type="button" onClick={() => onClose(path)} aria-label={`Close ${path}`} className="mr-1 cursor-pointer rounded p-1 text-subtle hover:bg-hover hover:text-fg">
+              <X size={12} />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const formatSize = (text) => {
+  const bytes = new Blob([text]).size;
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+};
 
 function ProjectView({ id }) {
   const navigate = useNavigate();
@@ -85,6 +113,10 @@ function ProjectView({ id }) {
   const [file, setFile] = useState(null);
   const [selected, setSelected] = useState("");
   const [sending, setSending] = useState(null);
+  const [tabs, setTabs] = useState([]);
+  const [copied, setCopied] = useState(false);
+  // Files already fetched, so switching tabs is instant.
+  const cache = useRef(new Map());
   const [error, setError] = useState("");
   // Numbers each file request, so a slow reply to an earlier click is ignored.
   const latest = useRef(0);
@@ -141,13 +173,48 @@ function ProjectView({ id }) {
     setView("code");
     setLines(range ? { path, startLine: range.startLine, endLine: range.endLine } : null);
     setSelected(path);
+    setCopied(false);
+    setTabs((paths) => (paths.includes(path) ? paths : [...paths, path]));
+    const saved = cache.current.get(path);
+    if (saved) return setFile(saved);
     try {
       const { data } = await getFile(id, path);
+      cache.current.set(path, data.file);
       if (run === latest.current) setFile(data.file);
     } catch (err) {
-      if (run === latest.current) toast.error(message(err, "Could not open the file"));
+      if (run !== latest.current) return;
+      toast.error(message(err, "Could not open the file"));
+      setTabs((paths) => paths.filter((item) => item !== path));
+      setSelected("");
     }
   };
+
+  const close = (path) => {
+    const index = tabs.indexOf(path);
+    const rest = tabs.filter((item) => item !== path);
+    setTabs(rest);
+    if (path !== selected) return;
+    const next = rest[Math.min(index, rest.length - 1)];
+    if (next) return open(next);
+    latest.current += 1;
+    setSelected("");
+    setFile(null);
+  };
+
+  // What was open may have changed or gone.
+  const closeAll = () => {
+    latest.current += 1;
+    cache.current.clear();
+    setTabs([]);
+    setFile(null);
+    setSelected("");
+  };
+
+  const copy = () =>
+    navigator.clipboard
+      .writeText(file.content)
+      .then(() => setCopied(true))
+      .catch(() => toast.error("Could not copy the file"));
 
   useEffect(() => {
     if (!editor) return;
@@ -180,9 +247,7 @@ function ProjectView({ id }) {
       setEditor(null);
       setSending(0);
       await uploadArchive(id, zip, setSending);
-      // What was open may have changed or gone.
-      setFile(null);
-      setSelected("");
+      closeAll();
       await refresh();
     } catch (err) {
       toast.error(message(err, "Upload failed"));
@@ -194,10 +259,8 @@ function ProjectView({ id }) {
   const sync = async () => {
     try {
       await syncProject(id);
-      // What was open may change or go.
       setEditor(null);
-      setFile(null);
-      setSelected("");
+      closeAll();
       await refresh();
     } catch (err) {
       toast.error(message(err, "Sync failed"));
@@ -207,7 +270,7 @@ function ProjectView({ id }) {
   if (error) {
     return (
       <MainLayout>
-        <p className="text-slate-400">{error}</p>
+        <p className="text-muted">{error}</p>
         <Link to="/projects" className="btn btn-secondary mt-4">Back to projects</Link>
       </MainLayout>
     );
@@ -235,6 +298,12 @@ function ProjectView({ id }) {
             <option value={id}>{project?.name || "Project"}</option>
           )}
         </select>
+        {project && !busy && (
+          <span className={`flex items-center gap-1.5 text-xs ${project.indexStatus === "failed" ? "text-danger" : "text-muted"}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${project.indexStatus === "ready" ? "bg-success" : project.indexStatus === "failed" ? "bg-danger" : "bg-subtle"}`} />
+            {project.indexStatus === "ready" ? `Ready · ${files.length} files` : project.indexStatus === "failed" ? "Import failed" : "No files yet"}
+          </span>
+        )}
         {files.length > 0 && (
           <div className="order-last w-full min-w-0 lg:order-none lg:w-auto">
             <Tabs
@@ -250,7 +319,7 @@ function ProjectView({ id }) {
         )}
         {project?.source === "github" ? (
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <span className="break-all font-mono text-xs text-slate-400">
+            <span title={project.indexedAt ? `Last synced ${new Date(project.indexedAt).toLocaleString()}` : undefined} className="break-all font-mono text-xs text-muted">
               {project.github.fullName} · {project.github.branch}
               {project.github.lastSha && ` · ${project.github.lastSha.slice(0, 7)}`}
             </span>
@@ -269,15 +338,15 @@ function ProjectView({ id }) {
       </div>
 
       {busy && (
-        <div role="status" className="panel mb-3 px-4 py-3 text-sm text-slate-300">
+        <div role="status" className="panel mb-3 px-4 py-3 text-sm text-fg">
           {project.indexStatus === "queued" ? "Waiting to start..." : `Processing ${project.progress}%`}
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full bg-violet-500 transition-all" style={{ width: `${project.progress}%` }} />
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
+            <div className="h-full bg-accent-strong transition-all" style={{ width: `${project.progress}%` }} />
           </div>
         </div>
       )}
       {project?.indexStatus === "failed" && (
-        <p role="alert" className="mb-3 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        <p role="alert" className="mb-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
           {project.error}
           {files.length > 0 && " The files from your earlier upload are still here."}
         </p>
@@ -285,7 +354,7 @@ function ProjectView({ id }) {
 
       {files.length === 0 ? (
         !busy && (
-          <div className="panel p-12 text-center text-sm text-slate-400">
+          <div className="panel p-12 text-center text-sm text-muted">
             {project?.source === "github" ? "Press Sync to fetch the repository." : "Upload a ZIP of your project (25 MB at most)."} Dependencies, build output, binaries and secret files are left out. When you ask a question or use Explain, the relevant parts of your code are sent to our AI provider, Groq.
           </div>
         )
@@ -320,9 +389,9 @@ function ProjectView({ id }) {
           className="h-[calc(100dvh-216px)] min-h-[420px] xl:flex xl:h-[calc(100dvh-132px)]"
         >
           <section aria-label="Files" className={`panel h-full min-h-0 flex-col overflow-hidden xl:w-[var(--files)] xl:shrink-0 ${filesOpen ? "xl:flex" : "xl:hidden"} ${view === "files" ? "flex" : "hidden"}`}>
-            <div className="grid grid-cols-2 border-b border-white/10 text-sm">
+            <div className="grid grid-cols-2 border-b border-line text-sm">
               {[["files", "Files"], ["search", "Search"]].map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={browse === key} onClick={() => setBrowse(key)} className={`cursor-pointer py-2 ${browse === key ? "bg-violet-500/15 text-white" : "text-slate-400"}`}>
+                <button key={key} type="button" aria-pressed={browse === key} onClick={() => setBrowse(key)} className={`cursor-pointer py-2 ${browse === key ? "bg-accent-strong/15 text-fg" : "text-muted"}`}>
                   {label}
                 </button>
               ))}
@@ -339,13 +408,29 @@ function ProjectView({ id }) {
           {filesOpen && <Resizer label="Resize the file list" edge="left" width={filesWidth} onChange={setFilesWidth} min={180} max={420} className="hidden xl:flex" />}
 
           <section aria-label="File contents" className={`panel h-full min-h-0 min-w-0 flex-col overflow-hidden xl:flex xl:flex-1 ${view === "code" ? "flex" : "hidden"}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
               <button type="button" onClick={() => setFilesOpen(!filesOpen)} aria-pressed={filesOpen} aria-label="File list" className="btn btn-secondary hidden px-2 xl:inline-flex">
                 <PanelLeft size={15} />
               </button>
-              <p className="mr-auto min-w-0 break-all font-mono text-sm text-slate-300">{selected || "Choose a file"}</p>
+              <nav aria-label="File path" className="mr-auto min-w-0 font-mono text-xs">
+                <ol className="flex flex-wrap items-center gap-1">
+                  {selected ? (
+                    selected.split("/").map((part, index, parts) => (
+                      <li key={index} className={`flex items-center gap-1 ${index === parts.length - 1 ? "text-fg" : "text-muted"}`}>
+                        {index > 0 && <ChevronRight size={12} className="text-subtle" aria-hidden="true" />}
+                        <span className="break-all">{part}</span>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="text-muted">No file open</li>
+                  )}
+                </ol>
+              </nav>
               {shown && (
                 <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={copy} aria-label="Copy file" title="Copy file" className="btn btn-secondary px-2">
+                  {copied ? <Check size={15} className="text-success" /> : <Copy size={15} />}
+                </button>
                 <button type="button" onClick={explain} disabled={busy || chat.asking} className="btn btn-secondary">
                   <Sparkles size={15} />
                   Explain
@@ -366,8 +451,16 @@ function ProjectView({ id }) {
                 <PanelRight size={15} />
               </button>
             </div>
+            {tabs.length > 0 && <FileTabs paths={tabs} active={selected} onOpen={open} onClose={close} />}
             {shown && <FileOutline file={shown} onJump={(symbol) => open(shown.path, symbol)} onOpen={open} />}
             <div className="min-h-0 flex-1">
+              {!selected && (
+                <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+                  <FileCode size={28} className="text-subtle" />
+                  <p className="text-sm font-medium text-fg">Open a file to read it</p>
+                  <p className="max-w-xs text-sm text-muted">Pick one in the file list, search the code, or ask a question and follow a citation.</p>
+                </div>
+              )}
               {shown && (
                 <Editor
                   height="100%"
@@ -380,6 +473,14 @@ function ProjectView({ id }) {
                 />
               )}
             </div>
+            {shown && (
+              <dl className="flex shrink-0 gap-4 border-t border-line px-4 py-1 text-xs text-subtle">
+                <div><dt className="sr-only">Language</dt><dd>{languageNames[shown.language] || shown.language}</dd></div>
+                <div><dt className="sr-only">Lines</dt><dd>{shown.content.split("\n").length} lines</dd></div>
+                <div><dt className="sr-only">Size</dt><dd>{formatSize(shown.content)}</dd></div>
+                <div className="ml-auto"><dt className="sr-only">Mode</dt><dd>Read only</dd></div>
+              </dl>
+            )}
           </section>
 
           {askOpen && <Resizer label="Resize the ask panel" edge="right" width={askWidth} onChange={setAskWidth} min={280} max={640} className="hidden xl:flex" />}

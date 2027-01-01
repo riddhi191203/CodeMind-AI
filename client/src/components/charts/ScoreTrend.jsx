@@ -17,8 +17,8 @@ function ScoreTrend({ points }) {
 
   return (
     <div>
-      <p className="mb-2 text-sm text-slate-400" aria-live="polite">
-        <span className="font-bold text-white">{current.score}</span> on{" "}
+      <p className="mb-2 text-sm text-muted" aria-live="polite">
+        <span className="font-bold text-fg">{current.score}</span> on{" "}
         {new Date(current.createdAt).toLocaleDateString()}
       </p>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label="Quality score of recent reports">

@@ -15,7 +15,7 @@ function EditorSettings() {
     <div className="space-y-4">
       {choices.map(([key, label, options]) => (
         <label key={key} className="block">
-          <span className="mb-1.5 block text-sm font-medium text-slate-300">{label}</span>
+          <span className="mb-1.5 block text-sm font-medium text-fg">{label}</span>
           <select
             value={prefs[key]}
             onChange={(event) => setPrefs(saveEditorPrefs({ [key]: key === "fontSize" ? Number(event.target.value) : event.target.value }))}

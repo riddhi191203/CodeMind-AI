@@ -20,24 +20,24 @@ const styled = (Tag, className, extra) =>
 const Table = styled("table", "w-full border-collapse text-left");
 
 const components = {
-  h1: styled("h2", "mb-3 mt-6 border-b border-white/10 pb-2 text-lg font-bold text-white"),
-  h2: styled("h3", "mb-2 mt-6 text-base font-semibold text-violet-300"),
-  h3: styled("h4", "mb-2 mt-5 text-sm font-semibold text-white"),
-  h4: styled("h5", "mb-2 mt-4 text-sm font-semibold text-slate-200"),
+  h1: styled("h2", "mb-3 mt-6 border-b border-line pb-2 text-lg font-bold text-fg"),
+  h2: styled("h3", "mb-2 mt-6 text-base font-semibold text-accent"),
+  h3: styled("h4", "mb-2 mt-5 text-sm font-semibold text-fg"),
+  h4: styled("h5", "mb-2 mt-4 text-sm font-semibold text-fg"),
   p: styled("p", "my-3"),
-  ul: styled("ul", "my-3 list-disc space-y-1.5 pl-5 marker:text-violet-400"),
-  ol: styled("ol", "my-3 list-decimal space-y-1.5 pl-5 marker:text-violet-300"),
-  blockquote: styled("blockquote", "my-4 border-l-2 border-violet-400 pl-4 text-slate-400"),
-  th: styled("th", "border-b border-white/10 bg-white/5 px-3 py-2 font-semibold text-white"),
-  td: styled("td", "border-t border-white/10 px-3 py-2 align-top"),
-  code: styled("code", "break-words rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.9em] text-violet-200"),
-  a: styled("a", "text-violet-300 underline", { target: "_blank", rel: "noreferrer" }),
-  hr: () => <hr className="my-5 border-white/10" />,
+  ul: styled("ul", "my-3 list-disc space-y-1.5 pl-5 marker:text-accent"),
+  ol: styled("ol", "my-3 list-decimal space-y-1.5 pl-5 marker:text-accent"),
+  blockquote: styled("blockquote", "my-4 border-l-2 border-accent pl-4 text-muted"),
+  th: styled("th", "border-b border-line bg-raised px-3 py-2 font-semibold text-fg"),
+  td: styled("td", "border-t border-line px-3 py-2 align-top"),
+  code: styled("code", "break-words rounded bg-line px-1.5 py-0.5 font-mono text-[0.9em] text-accent"),
+  a: styled("a", "text-accent underline", { target: "_blank", rel: "noreferrer" }),
+  hr: () => <hr className="my-5 border-line" />,
   // Never load images named by AI output or a shared report: the request would
   // tell a stranger's server who is reading, and could carry data in its address.
-  img: ({ alt }) => <span className="text-slate-500">[image{alt ? `: ${alt}` : ""}]</span>,
+  img: ({ alt }) => <span className="text-subtle">[image{alt ? `: ${alt}` : ""}]</span>,
   table: (props) => (
-    <div className="my-4 overflow-x-auto rounded-lg border border-white/10">
+    <div className="my-4 overflow-x-auto rounded-lg border border-line">
       <Table {...props} />
     </div>
   ),
@@ -66,7 +66,7 @@ const components = {
 // update is slow and makes the screen flicker.
 const streamingComponents = {
   ...components,
-  pre: styled("pre", "my-4 overflow-x-auto rounded-lg border border-white/10 bg-canvas p-4 text-[13px] leading-[1.7] text-slate-200 [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"),
+  pre: styled("pre", "my-4 overflow-x-auto rounded-lg border border-line bg-canvas p-4 text-[13px] leading-[1.7] text-fg [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-inherit"),
 };
 
 function Markdown({ children, streaming = false }) {

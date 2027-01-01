@@ -4,10 +4,6 @@ import {
   Route,
 } from "react-router-dom";
 
-import {
-  AnimatePresence,
-} from "framer-motion";
-
 import { lazy, Suspense } from "react";
 
 import LandingPage from "./pages/LandingPage";
@@ -34,22 +30,17 @@ const Project = lazy(() => import("./pages/Project"));
 
 const fromModule = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const passwordPages = () => import("./pages/PasswordReset");
-const toolPages = () => import("./pages/ToolPages");
 
 const ForgotPassword = fromModule(passwordPages, "ForgotPassword");
 const ResetPassword = fromModule(passwordPages, "ResetPassword");
-const CodeEditor = fromModule(toolPages, "CodeEditor");
-const Complexity = fromModule(toolPages, "Complexity");
-const ErrorSolver = fromModule(toolPages, "ErrorSolver");
-const Refactor = fromModule(toolPages, "Refactor");
+const CodeEditor = lazy(() => import("./pages/ToolPages"));
+const Complexity = lazy(() => import("./pages/Complexity"));
+const ErrorSolver = lazy(() => import("./pages/ErrorSolver"));
+const Refactor = lazy(() => import("./pages/Refactor"));
 
 function App() {
   return (
     <BrowserRouter>
-
-      <AnimatePresence
-        mode="wait"
-      >
 
         <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
         <Routes>
@@ -214,8 +205,6 @@ function App() {
 
         </Routes>
         </Suspense>
-
-      </AnimatePresence>
 
     </BrowserRouter>
   );

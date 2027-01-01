@@ -45,7 +45,7 @@ function ReportView({ review }) {
         )}
 
         {tab === "source" && (
-          <pre className="overflow-auto font-mono text-sm leading-6 text-slate-200">{review.code}</pre>
+          <pre className="overflow-auto font-mono text-sm leading-6 text-fg">{review.code}</pre>
         )}
       </div>
     </div>

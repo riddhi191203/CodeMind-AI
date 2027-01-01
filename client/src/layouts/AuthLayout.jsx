@@ -1,36 +1,37 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Lock } from "lucide-react";
 
-import ReviewPreview from "../components/ReviewPreview";
+import { Workspace } from "../components/landing/Previews";
 import Brand from "../components/ui/Brand";
 
 function AuthLayout({ title, subtitle, children }) {
   return (
-    <div className="grid min-h-screen bg-canvas text-white lg:grid-cols-[1fr_1.1fr]">
-      <main className="flex flex-col px-5 py-6 sm:px-10">
+    <div className="grid min-h-screen bg-canvas text-fg lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <main className="flex min-w-0 flex-col px-5 py-5 sm:px-10">
         <header className="flex items-center justify-between gap-4">
-          <Link to="/"><Brand /></Link>
-          <Link to="/" className="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+          <Link to="/" aria-label="CodeMind AI home"><Brand /></Link>
+          <Link to="/" className="flex items-center gap-1.5 py-1 text-sm text-muted hover:text-fg">
             <ArrowLeft size={15} />Home
           </Link>
         </header>
 
         <div className="m-auto w-full max-w-sm py-10">
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-2 text-sm text-slate-400">{subtitle}</p>
-          <div className="mt-8">{children}</div>
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <p className="mt-1.5 text-sm text-muted">{subtitle}</p>
+          <div className="mt-6">{children}</div>
         </div>
 
-        <p className="flex items-center justify-center gap-1.5 text-xs text-slate-500">
+        <p className="flex items-center justify-center gap-1.5 text-xs text-subtle">
           <Lock size={12} />Your reports stay private unless you share them.
         </p>
       </main>
 
-      <aside className="code-grid hidden items-center justify-center border-l border-white/10 bg-[radial-gradient(circle_at_50%_20%,rgba(47,111,228,0.14),transparent_60%)] p-10 lg:flex">
-        <div className="w-full max-w-lg">
-          <p className="text-2xl font-bold leading-snug tracking-tight">Every review shows the problem, the fix and the reason.</p>
-          <p className="mb-8 mt-3 text-sm leading-6 text-slate-400">Compare the changes line by line, save the report and watch your quality score over time.</p>
-          <ReviewPreview />
+      <aside aria-label="Product preview" className="code-grid hidden min-w-0 flex-col justify-center border-l border-line bg-sidebar p-10 lg:flex">
+        <div className="mx-auto w-full max-w-2xl">
+          <p className="max-w-md text-xl font-semibold leading-snug tracking-tight">Ask about your code and see the lines behind every answer.</p>
+          <div className="mt-6">
+            <Workspace />
+          </div>
         </div>
       </aside>
     </div>

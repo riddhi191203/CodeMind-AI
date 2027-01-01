@@ -12,7 +12,7 @@ function PasswordInput({ label, value, onChange, showRules = false, ...props }) 
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-300">{label}</label>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium ">{label}</label>
       <div className="relative">
         <input
           id={id}
@@ -27,7 +27,7 @@ function PasswordInput({ label, value, onChange, showRules = false, ...props }) 
           type="button"
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-500 hover:text-slate-200"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-subtle hover:text-fg"
         >
           {visible ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
@@ -39,7 +39,7 @@ function PasswordInput({ label, value, onChange, showRules = false, ...props }) 
             {passwordRules.map(([rule], index) => (
               <span
                 key={rule}
-                className="h-1 flex-1 rounded-full bg-white/10"
+                className="h-1 flex-1 rounded-full bg-line"
                 style={index < passed ? { background: strengthColors[passed] } : undefined}
               />
             ))}
@@ -48,7 +48,7 @@ function PasswordInput({ label, value, onChange, showRules = false, ...props }) 
             {passwordRules.map(([rule, test]) => {
               const ok = test(value);
               return (
-                <li key={rule} className={`flex items-center gap-1.5 ${ok ? "text-emerald-300" : "text-slate-500"}`}>
+                <li key={rule} className={`flex items-center gap-1.5 ${ok ? "text-success" : "text-muted"}`}>
                   {ok ? <Check size={12} /> : <Circle size={12} />}
                   {rule}
                 </li>

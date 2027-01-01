@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { getArchitecture } from "../../services/projects.api";
 import { folderOf, toMermaid, visibleFolders } from "../../utils/architecture";
-import FolderDiagram from "./FolderDiagram";
 
-const link = "cursor-pointer break-all text-left font-mono text-xs text-violet-300 hover:underline";
+// The graph library is only downloaded when the diagram is opened.
+const ArchitectureGraph = lazy(() => import("./ArchitectureGraph"));
+
+const link = "cursor-pointer break-all text-left font-mono text-xs text-accent hover:underline";
 
 function FileList({ title, paths, onPick, empty }) {
   return (
     <div className="min-w-0">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{title} ({paths.length})</h4>
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{title} ({paths.length})</h4>
       {paths.length === 0 ? (
-        <p className="text-xs text-slate-500">{empty}</p>
+        <p className="text-xs text-subtle">{empty}</p>
       ) : (
         <ul className="space-y-1">
           {paths.map((path) => (
@@ -34,7 +36,7 @@ function Neighbours({ path, files, onPick, onOpen, onClose }) {
   return (
     <section aria-label="File connections" className="panel mb-3 p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 break-all font-mono text-sm text-white">{path}</p>
+        <p className="min-w-0 flex-1 break-all font-mono text-sm text-fg">{path}</p>
         <button type="button" onClick={() => onOpen(path)} className="btn btn-secondary">Open file</button>
         <button type="button" onClick={onClose} className="btn btn-secondary">Close</button>
       </div>
@@ -49,15 +51,15 @@ function Neighbours({ path, files, onPick, onOpen, onClose }) {
 function Ranking({ title, rows, value, unit, onPick }) {
   return (
     <div className="panel min-w-0 p-4">
-      <h3 className="mb-3 text-sm font-semibold text-white">{title}</h3>
+      <h3 className="mb-3 text-sm font-semibold text-fg">{title}</h3>
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-500">No imports between files.</p>
+        <p className="text-sm text-subtle">No imports between files.</p>
       ) : (
         <ol className="space-y-2">
           {rows.map((row) => (
             <li key={row.path} className="flex items-baseline justify-between gap-3">
               <button type="button" onClick={() => onPick(row.path)} className={link}>{row.path}</button>
-              <span className="shrink-0 text-xs text-slate-400">{row[value]} {unit}</span>
+              <span className="shrink-0 text-xs text-muted">{row[value]} {unit}</span>
             </li>
           ))}
         </ol>
@@ -88,8 +90,8 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
     };
   }, [projectId, depth]);
 
-  if (error) return <p role="alert" className="panel p-6 text-sm text-rose-200">{error}</p>;
-  if (!data) return <p role="status" className="panel p-6 text-sm text-slate-400">Working out how the files connect...</p>;
+  if (error) return <p role="alert" className="panel p-6 text-sm text-danger">{error}</p>;
+  if (!data) return <p role="status" className="panel p-6 text-sm text-muted">Working out how the files connect...</p>;
 
   const { stats, cycles } = data;
   const graph = visibleFolders(data.folders);
@@ -103,10 +105,15 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
 
   return (
     <div>
-      <p className="mb-3 text-sm text-slate-400">
-        {stats.files} files, {stats.links} {stats.links === 1 ? "import" : "imports"} between them, {stats.cycles} {stats.cycles === 1 ? "cycle" : "cycles"}.
-        {" "}Imports are followed in JavaScript, TypeScript and Python ({stats.analyzed} of these files), including type-only and on-demand imports.
-      </p>
+      <dl className="panel mb-3 grid grid-cols-3 divide-x divide-line">
+        {[["Files", stats.files], ["Imports between them", stats.links], ["File cycles", stats.cycles]].map(([label, value]) => (
+          <div key={label} className="px-3 py-2">
+            <dt className="text-xs text-muted">{label}</dt>
+            <dd className={`text-lg font-semibold ${label === "File cycles" && value ? "text-danger" : ""}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mb-3 text-xs text-subtle">Imports are followed in JavaScript, TypeScript and Python ({stats.analyzed} of these files), including type-only and on-demand imports.</p>
 
       <div role="tablist" className="mb-3 flex flex-wrap gap-2">
         {[["diagram", "Diagram"], ["cycles", `Cycles (${stats.cycles})`], ["coupling", "Coupling"]].map(([key, label]) => (
@@ -121,7 +128,7 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
       {tab === "diagram" && (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-sm text-slate-400">
+            <label className="flex items-center gap-2 text-sm text-muted">
               Folder detail
               <select value={data.depth} onChange={(event) => { setFolder(""); setDepth(Number(event.target.value)); }} className="field w-auto py-1">
                 {Array.from({ length: data.maxDepth }, (_, i) => i + 1).map((level) => (
@@ -131,11 +138,11 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
             </label>
             <button type="button" onClick={copy} className="btn btn-secondary ml-auto"><Copy size={15} />Copy as Mermaid</button>
           </div>
-          <div className="panel max-h-[60dvh] overflow-auto p-2">
-            <FolderDiagram graph={graph} selected={folder} onSelect={(name) => setFolder(name === folder ? "" : name)} />
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            An arrow points from a folder to one it imports. Red marks folders that depend on each other, which can happen even when no single files form a cycle. Choose a folder to list its files.
+          <Suspense fallback={<p role="status" className="panel p-6 text-sm text-muted">Loading the diagram...</p>}>
+            <ArchitectureGraph graph={graph} selected={folder} onSelect={setFolder} />
+          </Suspense>
+          <p className="mt-2 text-xs text-subtle">
+            An arrow points from a folder to one it imports. Colours are guessed from folder names. Red marks folders that import each other, which can happen even when no single files form a cycle. Choose a folder to list its files.
             {graph.hidden > 0 && ` ${graph.hidden} less connected folders are not drawn; lower the folder detail to include everything.`}
           </p>
           {folder && (
@@ -148,13 +155,13 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
 
       {tab === "cycles" &&
         (cycles.length === 0 ? (
-          <p className="panel p-6 text-sm text-slate-400">No circular imports found.</p>
+          <p className="panel p-6 text-sm text-muted">No circular imports found.</p>
         ) : (
           <ul className="space-y-3">
             {cycles.map((cycle) => (
               <li key={cycle.files[0]} className="panel p-4">
-                <h3 className="mb-2 text-sm font-semibold text-rose-200">{cycle.size} files depend on each other</h3>
-                <p className="mb-2 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                <h3 className="mb-2 text-sm font-semibold text-danger">{cycle.size} files depend on each other</h3>
+                <p className="mb-2 flex flex-wrap items-center gap-x-2 text-xs text-subtle">
                   {cycle.loop.map((path) => (
                     <span key={path} className="flex items-center gap-2">
                       <button type="button" onClick={() => setPicked(path)} className={link}>{path}</button>
@@ -164,7 +171,7 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
                   <span className="break-all font-mono">{cycle.loop[0]}</span>
                 </p>
                 {cycle.size > cycle.loop.length && (
-                  <details className="text-sm text-slate-400">
+                  <details className="text-sm text-muted">
                     <summary className="cursor-pointer">All files in this group</summary>
                     <ul className="mt-2 space-y-1">
                       {cycle.files.map((path) => <li key={path}><button type="button" onClick={() => setPicked(path)} className={link}>{path}</button></li>)}
@@ -173,7 +180,7 @@ export default function ArchitecturePanel({ projectId, onOpen }) {
                 )}
               </li>
             ))}
-            {stats.cycles > cycles.length && <li className="text-sm text-slate-500">Showing the {cycles.length} smallest of {stats.cycles}.</li>}
+            {stats.cycles > cycles.length && <li className="text-sm text-subtle">Showing the {cycles.length} smallest of {stats.cycles}.</li>}
           </ul>
         ))}
 

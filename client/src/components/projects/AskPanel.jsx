@@ -14,13 +14,13 @@ function Answer({ message, streaming, onOpen }) {
 
   return (
     <div data-testid="answer">
-      {message.content ? <Markdown streaming={streaming}>{message.content}</Markdown> : <p className="text-sm text-slate-500">Reading the code...</p>}
+      {message.content ? <Markdown streaming={streaming}>{message.content}</Markdown> : <p className="text-sm text-subtle">Reading the code...</p>}
 
       {citations.length > 0 && (
         <ul aria-label="Sources" className="mt-3 flex flex-wrap gap-1.5">
           {citations.map((citation) => (
             <li key={`${citation.id}:${citation.startLine}-${citation.endLine}`} className="max-w-full">
-              <button type="button" onClick={() => onOpen(citation.path, citation)} className="max-w-full cursor-pointer truncate rounded-lg border border-violet-400/30 bg-violet-500/10 px-2 py-1 text-left font-mono text-xs text-violet-200 hover:bg-violet-500/25">
+              <button type="button" onClick={() => onOpen(citation.path, citation)} className="max-w-full cursor-pointer truncate rounded-lg border border-accent/30 bg-accent-strong/10 px-2 py-1 text-left font-mono text-xs text-accent hover:bg-accent-strong/25">
                 {citation.id} · {citation.path}:{citation.startLine}-{citation.endLine}
               </button>
             </li>
@@ -29,7 +29,7 @@ function Answer({ message, streaming, onOpen }) {
       )}
 
       {(unverified.length > 0 || missingFiles.length > 0) && (
-        <p className="mt-3 flex gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <p className="mt-3 flex gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
           <span className="break-all">
             Check this answer.
@@ -64,7 +64,7 @@ function AskPanel({ chat, currentPath, disabled, onOpen }) {
 
   return (
     <>
-      <div className="flex gap-2 border-b border-white/10 p-2">
+      <div className="flex gap-2 border-b border-line p-2">
         <select value={conversationId} onChange={(event) => chat.open(event.target.value)} aria-label="Conversation" disabled={asking} className="field min-w-0 flex-1">
           <option value="">New conversation</option>
           {conversations.map((item) => (
@@ -93,10 +93,10 @@ function AskPanel({ chat, currentPath, disabled, onOpen }) {
       <div ref={boxRef} className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
         {messages.length === 0 && (
           <div className="pt-6 text-center">
-            <p className="text-sm text-slate-400">Ask about this code. Answers cite the files and lines they come from.</p>
+            <p className="text-sm text-muted">Ask about this code. Answers cite the files and lines they come from.</p>
             <div className="mt-4 flex flex-col items-center gap-2">
               {suggestions.map((item) => (
-                <button key={item} type="button" onClick={() => send(item)} disabled={disabled} className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/10 disabled:opacity-50">
+                <button key={item} type="button" onClick={() => send(item)} disabled={disabled} className="rounded-full border border-line px-4 py-2 text-sm text-fg hover:bg-line disabled:opacity-50">
                   {item}
                 </button>
               ))}
@@ -106,16 +106,16 @@ function AskPanel({ chat, currentPath, disabled, onOpen }) {
 
         {messages.map((message, index) =>
           message.role === "user" ? (
-            <p key={index} className="ml-8 whitespace-pre-wrap break-words rounded-xl bg-violet-600 px-3 py-2 text-sm text-white">{message.content}</p>
+            <p key={index} className="ml-8 whitespace-pre-wrap break-words rounded-xl bg-accent-fill px-3 py-2 text-sm text-fg">{message.content}</p>
           ) : (
             <Answer key={index} message={message} streaming={asking && index === messages.length - 1} onOpen={onOpen} />
           )
         )}
       </div>
 
-      <div className="border-t border-white/10 p-2">
+      <div className="border-t border-line p-2">
         {currentPath && (
-          <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs text-slate-400">
+          <label className="mb-2 flex cursor-pointer items-center gap-2 text-xs text-muted">
             <input type="checkbox" checked={aboutFile} onChange={(event) => setAboutFile(event.target.checked)} />
             <span className="truncate">Focus on {currentPath}</span>
           </label>

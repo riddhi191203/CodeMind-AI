@@ -18,24 +18,26 @@ function UsageSummary() {
       .catch(() => setFailed(true));
   }, []);
 
-  if (failed) return <p className="text-sm text-slate-400">Could not load your usage.</p>;
-  if (!usage) return <p className="text-sm text-slate-400">Loading...</p>;
+  if (failed) return <p className="text-sm text-muted">Could not load your usage.</p>;
+  if (!usage) return <p className="text-sm text-muted">Loading...</p>;
 
   return (
-    <dl className="space-y-3 text-sm">
+    <>
+      <dl className="space-y-3 text-sm">
       {/* A row is shown only when the server reports it. */}
       {rows.filter(([key]) => usage[key]).map(([key, label]) => (
-        <div key={key}>
-          <div className="flex justify-between gap-3">
-            <dt className="text-slate-300">{label}</dt>
-            <dd className="font-semibold text-white">{usage[key].used} of {usage[key].limit}</dd>
-          </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full bg-violet-500" style={{ width: `${Math.min(100, (usage[key].used / usage[key].limit) * 100 || 0)}%` }} />
-          </div>
+        <div key={key} className="grid grid-cols-[1fr_auto] gap-x-3">
+          <dt className="text-fg">{label}</dt>
+          <dd className="font-semibold text-fg">{usage[key].used} of {usage[key].limit}</dd>
+          {/* The bar repeats the figures above. */}
+          <dd aria-hidden="true" className="col-span-2 mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
+            <div className="h-full bg-accent-strong" style={{ width: `${Math.min(100, (usage[key].used / usage[key].limit) * 100 || 0)}%` }} />
+          </dd>
         </div>
       ))}
-    </dl>
+      </dl>
+      <p className="mt-3 text-xs text-subtle">Daily limits reset at midnight UTC.</p>
+    </>
   );
 }
 
