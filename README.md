@@ -24,7 +24,7 @@ https://github.com/riddhi191203/CodeMind-AI
 
 # Screenshots
 
-![Dashboard with score trend and report breakdown](docs/screenshots/dashboard.png)
+![Dashboard with recent activity, saved reports and daily usage](docs/screenshots/dashboard.png)
 
 | Code translator | Side-by-side diff |
 |---|---|
@@ -41,6 +41,7 @@ https://github.com/riddhi191203/CodeMind-AI
 - Automatic language detection when you paste code
 - Streaming chat that keeps conversation context, with a stop button
 - Monaco editor with code execution (JDoodle)
+- Command palette (Ctrl K or ⌘K) to jump to any page, and a collapsible sidebar
 
 **Workspace**
 - Projects (off by default): upload a ZIP and browse it in Monaco; dependencies, binaries and secret files are left out
@@ -119,7 +120,7 @@ GitHub Actions runs the API and client tests, lint and build on every push.
 - React.js
 - Vite
 - Tailwind CSS
-- Framer Motion
+- React Flow
 - Monaco Editor
 - React Markdown
 - Axios
@@ -138,6 +139,9 @@ GitHub Actions runs the API and client tests, lint and build on every push.
 - Groq AI SDK
 - Multer
 - bcrypt.js
+- Tree-sitter (WebAssembly)
+- Zod
+- Pino
 
 ---
 
@@ -214,6 +218,9 @@ DAILY_UPLOADS_TOTAL=50
 MAX_TOTAL_PROJECT_MB=75
 # How much code is sent with each project question, in characters
 ASK_CONTEXT_CHARS=12000
+# The same for debugging and for pull request review
+DEBUG_CONTEXT_CHARS=12000
+PR_CONTEXT_CHARS=12000
 ```
 
 ```bash
@@ -275,6 +282,8 @@ POST   /api/review/refactor
 POST   /api/review/complexity
 POST   /api/review/format
 POST   /api/review/translate
+GET    /api/review/languages           (public)
+POST   /api/editor/run                 runs code with JDoodle
 ```
 
 ---
@@ -284,6 +293,7 @@ POST   /api/review/translate
 ```txt
 GET      /api/review/history
 GET      /api/review/:id
+GET      /api/review/:id/download
 DELETE   /api/review/:id
 POST     /api/review/compare
 GET      /api/review/stats
@@ -334,6 +344,10 @@ POST     /api/projects/:id/docs/:kind   write: overview, onboarding, api or refe
 PUT      /api/projects/:id/docs/:kind   save an edit; GET reads it
 GET      /api/projects/:id/tests        files that can be tested; /file?path= for one
 POST     /api/projects/:id/tests        write tests for one file
+POST     /api/projects/:id/tests/fix    correct a written test that failed
+POST     /api/projects/:id/debug/:sessionId/test   write a test for a suggested fix
+GET      /api/projects/:id/runs         earlier test runs; /runs/setup and /runs/:runId
+POST     /api/projects/:id/runs         run a test or check a fix on GitHub
 GET      /api/projects/:id/conversations
 GET      /api/projects/:id/conversations/:conversationId
 DELETE   /api/projects/:id/conversations/:conversationId
@@ -444,8 +458,6 @@ other text files are searched as plain text. Imports are linked for JavaScript, 
 Search matches words in the code, including the parts of `camelCase` names. It does not understand
 synonyms, so questions that use the code's own words work best. The model gets only the retrieved
 pieces; citations to anything else, and file names that don't exist, are flagged.
-
-```txt
 
 Limits: 5 projects per user; a ZIP of 25 MB; 2,000 source files and 10 MB of text per project;
 200 KB per file. Uploads are processed by a job queue in MongoDB that runs inside the API.
